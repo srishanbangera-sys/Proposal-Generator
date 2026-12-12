@@ -158,6 +158,7 @@ export default function ProposalWorkspace({
 
   const [errors, setErrors] = useState({});
   const [preview, setPreview] = useState(initialProposal?.quote ?? null);
+  const [customQuantities, setCustomQuantities] = useState(initialProposal?.customQuantities ?? null);
   const [quantityInputs, setQuantityInputs] = useState(() =>
     buildDraftInputs(initialProposal?.quote?.lineItems)
   );
@@ -190,6 +191,7 @@ export default function ProposalWorkspace({
     setValidUntil(initialProposal?.validUntil ?? getDefaultValidUntil());
     setErrors({});
     setPreview(initialProposal?.quote ?? null);
+    setCustomQuantities(initialProposal?.customQuantities ?? null);
     setQuantityInputs(buildDraftInputs(initialProposal?.quote?.lineItems));
     setQuantityError("");
     setRequestError("");
@@ -205,13 +207,6 @@ export default function ProposalWorkspace({
   }, []);
 
   useEffect(() => {
-    const activeQuantities =
-      preview && preview.hasEligiblePackage !== false && preview.isCustomized
-        ? Object.fromEntries(
-            (preview.lineItems || []).map((item) => [item.id, item.quantity])
-          )
-        : null;
-
     onFormPayloadChange?.({
       clientName,
       serviceId,
@@ -220,7 +215,7 @@ export default function ProposalWorkspace({
       objective,
       timelineText,
       validUntil,
-      customQuantities: activeQuantities,
+      customQuantities,
     });
   }, [
     clientName,
@@ -230,7 +225,7 @@ export default function ProposalWorkspace({
     objective,
     timelineText,
     validUntil,
-    preview,
+    customQuantities,
   ]);
 
   useEffect(() => {
@@ -258,6 +253,7 @@ export default function ProposalWorkspace({
   const handleChange = (key, setter) => (e) => {
     if (readOnly) return;
     setter(e.target.value);
+    if (key === "budgetInr" || key === "pricingMode") setCustomQuantities(null);
     invalidatePendingAndPreview();
     setErrors((prev) => ({ ...prev, [key]: undefined }));
   };
@@ -268,6 +264,7 @@ export default function ProposalWorkspace({
     const nextService = services.find((item) => item.id === nextServiceId);
 
     invalidatePendingAndPreview();
+    setCustomQuantities(null);
     setServiceId(nextServiceId);
     setObjective(nextService ? nextService.defaultObjective : "");
     setTimelineText(nextService ? nextService.defaultTimelineText : "");
@@ -289,6 +286,7 @@ export default function ProposalWorkspace({
     if (!sampleService) return;
 
     invalidatePendingAndPreview();
+    setCustomQuantities(null);
     setClientName("Demo Café");
     setServiceId(sampleService.id);
     setBudgetInr("15000");
@@ -301,7 +299,7 @@ export default function ProposalWorkspace({
 
   const handleGeneratePreview = async (e) => {
     e?.preventDefault?.();
-    if (readOnly || isGeneratingPreview) return;
+    if (readOnly || isGeneratingPreview || isUpdatingScope) return;
 
     const found = validateProposalInputs(
       { clientName, serviceId, budgetInr, pricingMode, objective, timelineText, validUntil },
@@ -333,6 +331,7 @@ export default function ProposalWorkspace({
           objective,
           timelineText,
           validUntil,
+          customQuantities,
         }),
         signal: controller.signal,
       });
@@ -379,6 +378,7 @@ export default function ProposalWorkspace({
     const controller = new AbortController();
     scopeAbortRef.current = controller;
 
+    setCustomQuantities(nextQuantitiesOrNull);
     setIsUpdatingScope(true);
 
     try {
@@ -692,7 +692,7 @@ export default function ProposalWorkspace({
               <button
                 type="submit"
                 className={preview || isAdminMode ? "aa-btn aa-btn-ghost" : "aa-btn aa-btn-primary"}
-                disabled={isGeneratingPreview || services.length === 0}
+                disabled={isGeneratingPreview || isUpdatingScope || services.length === 0}
               >
                 {isGeneratingPreview ? "Generating estimate..." : "Generate preview"}
               </button>

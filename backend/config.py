@@ -105,7 +105,11 @@ def get_settings() -> Settings:
     raw_lifetime = os.environ.get("SESSION_LIFETIME_SECONDS", "28800").strip()
     session_lifetime_seconds = max(300, int(raw_lifetime))
 
-    public_base_url = os.environ.get("PUBLIC_BASE_URL", "http://127.0.0.1:8000").strip().rstrip("/")
+    # A fresh development checkout serves React through Vite until dist exists.
+    default_origin = "http://127.0.0.1:8000"
+    if app_env == "development" and not (PROJECT_ROOT / "dist" / "index.html").is_file():
+        default_origin = "http://localhost:5173"
+    public_base_url = (os.environ.get("PUBLIC_BASE_URL", "").strip() or default_origin).rstrip("/")
     raw_hosts = os.environ.get("ALLOWED_HOSTS", "").strip()
     allowed_hosts = tuple(h.strip() for h in raw_hosts.split(",") if h.strip())
 

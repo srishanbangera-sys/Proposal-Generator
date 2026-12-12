@@ -1,5 +1,5 @@
 """Run against a fresh local development database after npm run build.
-Use the same DATABASE_URL and Python environment as FastAPI, then run
+Use the same DATABASE_URL, PUBLIC_BASE_URL (if overridden) and Python environment as FastAPI, then run
 AURAA_TEST_URL=http://127.0.0.1:8000 python tests/browser_smoke.py.
 Requires Playwright, Chromium and pdftotext. Optional SCREENSHOT_DIR and CHROMIUM_PATH.
 """
@@ -51,8 +51,9 @@ def run():
                 sys.executable, "-m", "backend.cli", "invite", "--role", role,
                 "--email", email, "--name", name,
             ], text=True)
-            invite = urlparse(result.splitlines()[-1].strip())
-            admin.goto(f"{invite.path}?{invite.query}")
+            invite_url = result.splitlines()[-1].strip()
+            assert urlparse(invite_url).netloc == urlparse(base).netloc, "Invite points to the wrong frontend"
+            admin.goto(invite_url)
             admin.get_by_label("Create password", exact=False).fill(password)
             admin.get_by_label("Confirm password").fill(password)
             admin.get_by_role("button", name="Activate account").click()
@@ -117,6 +118,17 @@ def run():
             client.get_by_role("button", name="Generate preview").click()
             expect(client.locator(".aa-quote-value strong")).to_have_text(total)
             expect(client.locator(".aa-quote-value small")).to_contain_text(difference)
+        client.get_by_role("button", name="Increase Social media posts quantity").click()
+        expect(client.locator(".aa-quote-value strong")).to_have_text("₹15,000")
+        client.locator("#aa-objective").fill("Promote the new collection.")
+        client.get_by_role("button", name="Generate preview").click()
+        expect(client.locator(".aa-quote-value strong")).to_have_text("₹15,000")
+        client.get_by_label("Client / business name").fill("Scope retention check")
+        client.get_by_role("button", name="Save draft").click()
+        expect(client.get_by_text("Draft saved.", exact=True)).to_be_visible()
+        expect(client.locator(".aa-quote-value strong")).to_have_text("₹15,000")
+        client.get_by_role("button", name="Reset to suggested package").click()
+        expect(client.locator(".aa-quote-value strong")).to_have_text("₹14,000")
         # Hold a real preview response, then exercise the recoverable API error state.
         pending = []
         client.route("**/api/proposals/preview", lambda route: pending.append(route))
@@ -132,6 +144,9 @@ def run():
         capture(client, "customer")
         client.set_viewport_size({"width": 360, "height": 800})
         capture(client, "customer-mobile")
+        client.get_by_role("button", name="+ New proposal").click()
+        client.get_by_label("Client / business name").fill("Coastline Studio")
+        client.locator("#aa-service").select_option("social-media-management")
         # A failed submission still creates one editable draft. Retrying must reuse it.
         client.locator("#aa-budget").fill("1000")
         client.get_by_role("button", name="Submit for review").click()
@@ -139,7 +154,7 @@ def run():
         client.locator("#aa-budget").fill("15000")
         client.get_by_role("button", name="Save draft").click()
         expect(client.get_by_text("Draft saved.", exact=True)).to_be_visible()
-        expect(client.locator(".aa-proposal-row")).to_have_count(1)
+        expect(client.locator(".aa-proposal-row")).to_have_count(2)
         client.locator("#aa-budget").fill("10000")
         client.get_by_role("button", name="Submit for review").click()
         expect(client.get_by_text("Locked while awaiting admin review.")).to_be_visible()
@@ -179,6 +194,23 @@ def run():
         admin.get_by_role("button", name="Approve & lock final quote").click()
         expect(admin.locator(".aa-quote-value strong")).to_have_text("₹14,000")
         expect(admin.get_by_text("Approved final quote", exact=True)).to_be_visible()
+        # Later catalogue changes must not alter a previously approved document.
+        admin.get_by_role("button", name="Service & rate catalogue").click()
+        admin.get_by_role("button", name="social-media-management", exact=False).click()
+        admin.get_by_label("Rate in INR for Social media posts").fill("2000")
+        with admin.expect_response(lambda res: "/api/admin/catalogue/" in res.url and res.request.method in ("PUT", "PATCH")) as rate_save:
+            admin.get_by_role("button", name="Save service & rates").click()
+        assert rate_save.value.ok
+        admin.get_by_role("button", name="Invite accounts").click()
+        admin.get_by_label("Email", exact=True).fill("invited@example.org")
+        admin.get_by_label("Full name").fill("Invited Client")
+        admin.get_by_role("button", name="Generate invite link").click()
+        expect(admin.locator(".aa-invite-url")).to_be_visible()
+        invite_page = browser.new_page()
+        invite_page.goto(admin.locator(".aa-invite-url").inner_text())
+        expect(invite_page.get_by_role("heading", name="Activate client account")).to_be_visible()
+        invite_page.close()
+
         client.reload()
         client.get_by_role("button", name="Coastline Studio", exact=False).click()
         expect(client.locator(".aa-quote-value strong")).to_have_text("₹14,000")
