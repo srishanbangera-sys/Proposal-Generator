@@ -50,7 +50,15 @@ npm run build
 npm run build
 .venv/bin/pytest -v
 ```
-*(To also run PostgreSQL migration/E2E tests in `tests/test_portal_e2e.py`, set `TEST_DATABASE_URL="postgresql+asyncpg://<user>:<pass>@127.0.0.1:5432/<db>"`.)*
+The PostgreSQL end-to-end tests require `TEST_DATABASE_URL` and `pdftotext`
+(from Poppler). Use a **disposable** database whose name ends with `_test`. The
+tests reset its schema with Alembic before each PostgreSQL case; never point
+them at a deployed, shared, or populated database. They do not use `DATABASE_URL`
+as a fallback.
+
+```bash
+TEST_DATABASE_URL="postgresql+asyncpg://<user>:<pass>@127.0.0.1:5432/auraa_test" .venv/bin/pytest -v
+```
 
 ## Optional PostgreSQL / Docker Configuration
 

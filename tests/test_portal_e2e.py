@@ -14,6 +14,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 import pytest
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from backend.auth import create_user_invite
@@ -44,14 +45,42 @@ def _extract_pdf_text(pdf_bytes: bytes) -> str:
 
 
 def _get_test_db_url() -> str | None:
-    return os.environ.get("TEST_DATABASE_URL") or os.environ.get("DATABASE_URL")
+    value = os.environ.get("TEST_DATABASE_URL")
+    if not value:
+        return None
+    url = make_url(value)
+    if url.drivername != "postgresql+asyncpg" or not (url.database or "").endswith("_test"):
+        raise ValueError("Use a disposable PostgreSQL database whose name ends in _test.")
+    return value
+
+
+def test_portal_db_has_no_runtime_fallback(monkeypatch):
+    monkeypatch.delenv("TEST_DATABASE_URL", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://localhost/application")
+    assert _get_test_db_url() is None
+
+
+@pytest.mark.parametrize("value", [
+    "postgresql+asyncpg://localhost/auraa",
+    "sqlite+aiosqlite:///auraa_test",
+])
+def test_portal_db_rejects_non_test_targets(monkeypatch, value):
+    monkeypatch.setenv("TEST_DATABASE_URL", value)
+    with pytest.raises(ValueError, match="disposable PostgreSQL"):
+        _get_test_db_url()
+
+
+def test_portal_db_accepts_explicit_test_target(monkeypatch):
+    value = "postgresql+asyncpg://localhost/auraa_test"
+    monkeypatch.setenv("TEST_DATABASE_URL", value)
+    assert _get_test_db_url() == value
 
 
 @pytest.fixture
 def portal_env():
     db_url = _get_test_db_url()
     if not db_url:
-        pytest.skip("Set TEST_DATABASE_URL or DATABASE_URL to run PostgreSQL portal E2E tests.")
+        pytest.skip("Set TEST_DATABASE_URL to a disposable PostgreSQL instance to run portal E2E tests.")
 
     old_env = {
         key: os.environ.get(key)
