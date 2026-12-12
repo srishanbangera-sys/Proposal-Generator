@@ -1,7 +1,15 @@
+import { useRef } from "react";
 import { Wordmark } from "./ProposalWorkspace.jsx";
 import workspace from "../assets/proposal-workspace.webp";
 
+const workflow = [
+  ["brief", "Build your brief", "Set the objective, choose a service and map out delivery milestones."],
+  ["estimate", "Compare the estimate", "Explore package pricing and adjust quantities to fit your budget."],
+  ["approval", "Get the approved PDF", "Review agency feedback and download the final, itemized quote."],
+];
+
 export default function LandingPage({ onSignIn }) {
+  const preview = useRef(null);
   return (
     <div className="auraa-app aa-public">
       <header className="aa-header aa-masthead">
@@ -14,21 +22,42 @@ export default function LandingPage({ onSignIn }) {
       <main className="aa-landing">
         <section className="aa-hero">
           <div className="aa-hero-copy">
-            <h1>Create your next <em>client proposal.</em></h1>
-            <p>Choose your services, compare scope with your budget and work directly with Auraa Media on the final quote.</p>
-            <button className="aa-btn aa-btn-primary" onClick={onSignIn}>Open proposal studio <span aria-hidden="true">→</span></button>
+            <h1>Your brief.<br />Your budget.<br /><em>Your proposal.</em></h1>
+            <p>Plan your next project with Auraa Media. Shape the scope, see exactly what it costs and take your proposal through approval.</p>
+            <button className="aa-btn aa-btn-primary" onClick={onSignIn}>Open proposal studio <span className="aa-arrow" aria-hidden="true" /></button>
           </div>
           <figure className="aa-product-shot">
-            <figcaption><Wordmark /><span>Proposal studio</span></figcaption>
-            <img src={workspace} alt="Customer workspace with project details beside an itemized estimate" />
+            <div className="aa-folio-stack" aria-hidden="true">
+              <div className="aa-folio-back" />
+              <div className="aa-folio">
+                <span className="aa-folio-imprint">Auraa Media</span>
+                <div className="aa-orbit" />
+                <strong>Social media<br />proposal.</strong>
+                <span className="aa-folio-client">Coastline Studio</span>
+              </div>
+            </div>
+            <figcaption>
+              <span>Sample proposal</span>
+              <button className="aa-preview-trigger" onClick={() => preview.current.showModal()}>See workspace <span className="aa-arrow" aria-hidden="true" /></button>
+            </figcaption>
           </figure>
+          <dialog className="aa-workspace-dialog" ref={preview} aria-labelledby="workspace-title">
+            <header>
+              <h2 id="workspace-title">Inside the proposal studio</h2>
+              <button type="button" className="aa-btn aa-btn-ghost" onClick={() => preview.current.close()}>Close</button>
+            </header>
+            <img src={workspace} alt="Example project brief with a ₹15,000 budget, a ₹14,000 estimate and ₹1,000 remaining" />
+          </dialog>
         </section>
         <section id="workflow" className="aa-workflow">
           <h2>How proposals work</h2>
           <div className="aa-workflow-cards">
-            <article><h3>Build your brief</h3><p>Choose a service and set the objective, budget and delivery milestones.</p></article>
-            <article><h3>Compare the estimate</h3><p>See which package fits, adjust quantities and check what each deliverable costs.</p></article>
-            <article><h3>Get the approved PDF</h3><p>Submit for agency review, respond to feedback and download your final quote.</p></article>
+            {workflow.map(([type, title, description]) => (
+              <article key={type}>
+                <span className={'aa-service-icon aa-icon-' + type} aria-hidden="true" />
+                <h3>{title}</h3><p>{description}</p>
+              </article>
+            ))}
           </div>
         </section>
       </main>

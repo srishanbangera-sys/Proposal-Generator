@@ -78,8 +78,12 @@ def run():
 
         client.goto("/")
         expect(client.get_by_role("heading", name="How proposals work")).to_be_visible()
-        client.locator(".aa-product-shot img").evaluate("img => img.decode()")
         capture(client, "landing")
+        client.get_by_role("button", name="See workspace").click()
+        expect(client.get_by_role("dialog")).to_be_visible()
+        client.get_by_role("dialog").locator("img").evaluate("img => img.decode()")
+        client.keyboard.press("Escape")
+        expect(client.get_by_role("button", name="See workspace")).to_be_focused()
         client.set_viewport_size({"width": 360, "height": 800})
         capture(client, "landing-mobile")
         client.get_by_role("button", name="Open proposal studio").click()
