@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiJson, downloadProtectedPdf } from "./api.js";
 import ProposalWorkspace from "./ProposalWorkspace.jsx";
 
@@ -90,7 +90,8 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [proposals, setProposals] = useState([]);
-  const [selectedId, setSelectedId] = useState(null);
+  const queueRequest = useRef(0);
+  const detailRequest = useRef(0);
   const [selectedDetail, setSelectedDetail] = useState(null);
   const [queueError, setQueueError] = useState("");
   const [loadingQueue, setLoadingQueue] = useState(false);
@@ -135,7 +136,8 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
     }
   };
 
-  const loadQueue = async (keepSelection = true) => {
+  const loadQueue = async () => {
+    const request = ++queueRequest.current;
     setLoadingQueue(true);
     setQueueError("");
     try {
@@ -144,17 +146,12 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
       if (searchQuery.trim()) params.set("q", searchQuery.trim());
       const queryStr = params.toString() ? `?${params.toString()}` : "";
       const list = await apiJson(`/api/admin/proposals${queryStr}`);
+      if (request !== queueRequest.current) return;
       setProposals(list);
-      if (keepSelection && selectedId) {
-        const stillThere = list.find((p) => p.id === selectedId);
-        if (stillThere) {
-          setSelectedDetail(stillThere);
-        }
-      }
     } catch (err) {
-      setQueueError(err.message);
+      if (request === queueRequest.current) setQueueError(err.message);
     } finally {
-      setLoadingQueue(false);
+      if (request === queueRequest.current) setLoadingQueue(false);
     }
   };
 
@@ -169,25 +166,26 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
 
   useEffect(() => {
     loadCatalogue();
-    loadQueue(false);
     loadInvites();
   }, []);
 
   useEffect(() => {
-    loadQueue(true);
+    loadQueue();
   }, [statusFilter, searchQuery]);
 
   const handleSelectProposal = async (proposal) => {
-    setSelectedId(proposal.id);
+    const request = ++detailRequest.current;
+    setSelectedDetail(null);
     setActionError("");
     setActionNotice("");
     try {
       const detail = await apiJson(`/api/admin/proposals/${proposal.id}`);
+      if (request !== detailRequest.current) return;
       setSelectedDetail(detail);
       setClientFeedback(detail.clientFeedback || "");
       setInternalNotes(detail.internalNotes || "");
     } catch (err) {
-      setActionError(err.message);
+      if (request === detailRequest.current) setQueueError(err.message);
     }
   };
 
@@ -258,7 +256,7 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
         setSelectedDetail(updated);
         setClientFeedback(updated.clientFeedback || "");
         setInternalNotes(updated.internalNotes || "");
-        await loadQueue(true);
+        await loadQueue();
       }
     } catch (err) {
       setActionError(err.message);
@@ -375,10 +373,10 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
           className={`aa-tab${tab === "queue" ? " is-active" : ""}`}
           onClick={() => {
             setTab("queue");
-            loadQueue(true);
+            loadQueue();
           }}
         >
-          Review queue ({proposals.length})
+          Proposals ({proposals.length})
         </button>
         <button
           type="button"
@@ -398,7 +396,8 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
 
       {tab === "queue" && (
         <div className="aa-queue-layout">
-          <div className="aa-panel aa-queue-bar">
+          <section className="aa-panel aa-queue-bar" aria-label="Review queue">
+            <h2>Review queue</h2>
             <div className="aa-queue-filters">
               <div className="aa-filter-field">
                 <label htmlFor="aa-admin-search">Search proposals</label>
@@ -428,7 +427,7 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
                 <button
                   type="button"
                   className="aa-btn aa-btn-ghost"
-                  onClick={() => loadQueue(true)}
+                  onClick={() => loadQueue()}
                   disabled={loadingQueue}
                 >
                   {loadingQueue ? "Refreshing..." : "Refresh queue"}
@@ -447,12 +446,12 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
             ) : proposals.length === 0 ? (
               <p className="aa-muted">No matching proposals found.</p>
             ) : (
-              <div className="aa-proposal-list" role="list">
+              <div className="aa-proposal-list">
                 {proposals.map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    role="listitem"
+                    disabled={submittingAction || previewState.isUpdatingScope || previewState.isGeneratingPreview}
                     className={`aa-proposal-row${
                       selectedDetail?.id === item.id ? " is-selected" : ""
                     }`}
@@ -477,7 +476,7 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
                 ))}
               </div>
             )}
-          </div>
+          </section>
 
           {selectedDetail ? (
             <div className="aa-review-detail">
@@ -548,7 +547,7 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
                         <button
                           type="button"
                           className="aa-btn aa-btn-ghost"
-                          disabled={submittingAction}
+                          disabled={submittingAction || previewState.isUpdatingScope || previewState.isGeneratingPreview}
                           onClick={() => runAdminProposalAction("save")}
                         >
                           Save review edits
@@ -556,7 +555,7 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
                         <button
                           type="button"
                           className="aa-btn aa-btn-warn"
-                          disabled={submittingAction}
+                          disabled={submittingAction || previewState.isUpdatingScope || previewState.isGeneratingPreview}
                           onClick={() => runAdminProposalAction("request_changes")}
                         >
                           Request changes
@@ -564,7 +563,7 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
                         <button
                           type="button"
                           className="aa-btn aa-btn-primary"
-                          disabled={submittingAction}
+                          disabled={submittingAction || previewState.isUpdatingScope || previewState.isGeneratingPreview}
                           onClick={() => runAdminProposalAction("approve")}
                         >
                           Approve &amp; lock final quote

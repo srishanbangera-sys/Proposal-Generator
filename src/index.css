@@ -1,8 +1,15 @@
+@font-face {
+  font-family: "Inter Variable";
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 html,
 body {
   margin: 0;
   padding: 0;
-  background-color: #eef1f6;
+  background-color: #f6f7fd;
   color: #1d2433;
   -webkit-font-smoothing: antialiased;
 }

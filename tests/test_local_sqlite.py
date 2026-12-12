@@ -7,13 +7,14 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import secrets
+import sys
 from urllib.parse import parse_qs, urlparse
 
 from fastapi.testclient import TestClient
 import pytest
 
 from backend.config import Settings, clear_settings_cache, get_settings
-from backend.dev_seed import LOCAL_DEMO_ACCOUNTS
 from backend.main import create_app
 
 
@@ -68,7 +69,8 @@ def test_default_settings_use_sqlite_without_env():
             os.environ["APP_ENV"] = old_env
 
 
-def test_local_sqlite_auto_bootstrap_and_full_portal_flow(tmp_path):
+@pytest.mark.parametrize("reset_scope", [False, True])
+def test_local_sqlite_auto_bootstrap_and_full_portal_flow(tmp_path, reset_scope):
     db_file = tmp_path / "auraa_test_local.db"
     db_url = f"sqlite+aiosqlite:///{db_file.as_posix()}"
 
@@ -95,14 +97,23 @@ def test_local_sqlite_auto_bootstrap_and_full_portal_flow(tmp_path):
             assert health.status_code == 200
             assert health.json()["database"] == "ok"
 
-            demo_resp = client.get("/api/auth/demo-accounts")
-            assert demo_resp.status_code == 200
-            demo_list = demo_resp.json()["accounts"]
-            assert len(demo_list) == len(LOCAL_DEMO_ACCOUNTS)
+            assert client.get("/api/auth/demo-accounts").status_code == 404
 
-            client_acc = next(a for a in demo_list if a["role"] == "client")
-            admin_acc = next(a for a in demo_list if a["role"] == "admin")
+            def invited_account(role):
+                account = {"email": f"{role}@example.org", "password": secrets.token_urlsafe(20)}
+                invite = subprocess.check_output([
+                    sys.executable, "-m", "backend.cli", "invite", "--role", role,
+                    "--email", account["email"], "--name", f"Test {role}",
+                ], text=True)
+                token = parse_qs(urlparse(invite.splitlines()[-1].strip()).query)["token"][0]
+                accepted = client.post("/api/auth/accept-invite", json={
+                    "token": token, "password": account["password"],
+                })
+                assert accepted.status_code == 201
+                return account
 
+            client_acc = invited_account("client")
+            admin_acc = invited_account("admin")
             client_cookies = _login(client, client_acc["email"], client_acc["password"])
             admin_cookies = _login(client, admin_acc["email"], admin_acc["password"])
 
@@ -185,11 +196,18 @@ def test_local_sqlite_auto_bootstrap_and_full_portal_flow(tmp_path):
                 == 200
             )
 
-            # Admin approves -> client downloads PDF -> verify ₹10,000 + ₹ symbol
+            # Omission retains a custom scope. Explicit null restores the package.
+            if reset_scope:
+                patch_url = f"/api/admin/proposals/{prop_id}"
+                reset = client.patch(patch_url, cookies=admin_cookies, json={"customQuantities": None})
+                assert reset.json()["quote"]["totalInr"] == 9000
+                restored = client.patch(patch_url, cookies=admin_cookies,
+                                        json={"customQuantities": {"post": 7, "reel": 2}})
+                assert restored.json()["quote"]["totalInr"] == 10000
             approved = client.post(
                 f"/api/admin/proposals/{prop_id}/approve",
                 cookies=admin_cookies,
-                json={},
+                json={"customQuantities": None} if reset_scope else {},
             )
             assert approved.status_code == 200
 
@@ -197,7 +215,9 @@ def test_local_sqlite_auto_bootstrap_and_full_portal_flow(tmp_path):
             assert pdf_resp.status_code == 200
             text = _extract_pdf_text(pdf_resp.content)
             assert "Demo Café" in text
-            assert "₹10,000" in text
+            expected_total = "₹9,000" if reset_scope else "₹10,000"
+            assert approved.json()["quote"]["totalFormatted"] == expected_total
+            assert expected_total in text
             assert "LOCAL_INTERNAL_NOTE_ONLY" not in text
 
             # Logout invalidates session

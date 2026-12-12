@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./app.css";
+import LandingPage from "./LandingPage.jsx";
 import AdminDashboard from "./AdminDashboard.jsx";
 import ProposalWorkspace, {
   Wordmark,
@@ -19,27 +20,12 @@ function normalizePath(pathname) {
   return pathname.replace(/\/+$/, "") || "/";
 }
 
-function LoginPage({ onLoggedIn }) {
+function LoginPage({ onLoggedIn, notice }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [demoAccounts, setDemoAccounts] = useState([]);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/auth/demo-accounts")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data?.enabled && Array.isArray(data.accounts)) {
-          setDemoAccounts(data.accounts);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  const [entry, setEntry] = useState("Customer");
 
   const authenticate = async (rawEmail, rawPassword) => {
     if (submitting) return;
@@ -86,33 +72,26 @@ function LoginPage({ onLoggedIn }) {
     await authenticate(email, password);
   };
 
-  const handleQuickDemoLogin = async (account) => {
-    setEmail(account.email);
-    setPassword(account.password);
-    await authenticate(account.email, account.password);
-  };
-
   return (
     <div className="auraa-app">
-      <header className="aa-header">
-        <Wordmark />
-        <div>
-          <h1>Client &amp; Admin Portal</h1>
-          <p className="aa-sub">
-            Sign in with your invited Auraa account to manage proposals.
-          </p>
-        </div>
-      </header>
-
-      <main className="aa-auth-wrap">
-        <section className="aa-panel aa-auth-card" aria-labelledby="aa-login-heading">
+      <header className="aa-header aa-masthead"><Wordmark /><span>Proposal studio</span></header>
+      <main className="aa-login-layout">
+        <section className="aa-cover">
+          <div className="aa-cover-art" aria-hidden="true"><i /><i /><i /></div>
+          <h1>Your proposal<br /><em>workspace.</em></h1>
+          <p>Shape the brief, explore pricing and keep your approved proposal in one place.</p>
+        </section>
+        <section className="aa-panel aa-login-panel" aria-labelledby="aa-login-heading">
           <h2 id="aa-login-heading">Sign in</h2>
-          <p className="aa-panel-lead">
-            {demoAccounts.length > 0
-              ? "Sign in with your account credentials or pick a ready local test account below."
-              : "Access is invite-only. Use the credentials you set when accepting your invitation."}
-          </p>
-
+          <p className="aa-panel-lead">Use your invited Auraa Media account.</p>
+          <div className="aa-entry" role="group" aria-label="Portal entry">
+            {["Customer", "Admin"].map((label) => (
+              <button key={label} type="button" aria-pressed={entry === label}
+                onClick={() => setEntry(label)}>{label}</button>
+            ))}
+          </div>
+          <p className="aa-muted">{entry === "Admin" ? "Review proposals and manage agency rates." : "Create a brief and track its review."}</p>
+          {notice && <p className="aa-warn" role="status">{notice}</p>}
           <form onSubmit={handleSubmit} noValidate>
             <div className="aa-field">
               <label htmlFor="aa-login-email">Email</label>
@@ -157,25 +136,6 @@ function LoginPage({ onLoggedIn }) {
             )}
           </form>
 
-          {demoAccounts.length > 0 && (
-            <div className="aa-demo-box" aria-label="Local test accounts">
-              <p className="aa-demo-title">Local test accounts (ready to use)</p>
-              <div className="aa-demo-buttons">
-                {demoAccounts.map((acc) => (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    className="aa-btn aa-btn-ghost aa-demo-btn"
-                    disabled={submitting}
-                    onClick={() => handleQuickDemoLogin(acc)}
-                  >
-                    <span>Sign in: {acc.label}</span>
-                    <code>{acc.email}</code>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </section>
       </main>
     </div>
@@ -366,6 +326,9 @@ function AcceptInvitePage({ token, onDone }) {
 }
 
 function ClientDashboard({ user, services }) {
+  const selectionRequest = useRef(0);
+  const [loadingList, setLoadingList] = useState(true);
+  const [listError, setListError] = useState("");
   const [proposals, setProposals] = useState([]);
   const [selectedProposal, setSelectedProposal] = useState(null);
   const [draftNonce, setDraftNonce] = useState(0);
@@ -378,6 +341,8 @@ function ClientDashboard({ user, services }) {
 
   const loadProposals = async (selectId = null) => {
     try {
+      setLoadingList(true);
+      setListError("");
       const list = await apiJson("/api/proposals");
       setProposals(list);
       const targetId = selectId || selectedProposal?.id;
@@ -386,7 +351,9 @@ function ClientDashboard({ user, services }) {
         if (match) setSelectedProposal(match);
       }
     } catch (err) {
-      setActionError(err.message);
+      setListError(err.message);
+    } finally {
+      setLoadingList(false);
     }
   };
 
@@ -395,6 +362,7 @@ function ClientDashboard({ user, services }) {
   }, []);
 
   const startNewProposal = () => {
+    selectionRequest.current++;
     setSelectedProposal(null);
     setDraftNonce((n) => n + 1);
     setActionError("");
@@ -402,11 +370,12 @@ function ClientDashboard({ user, services }) {
   };
 
   const handleSelectProposal = async (item) => {
+    const request = ++selectionRequest.current;
     setActionError("");
     setActionNotice("");
     try {
       const fresh = await apiJson(`/api/proposals/${item.id}`);
-      setSelectedProposal(fresh);
+      if (request === selectionRequest.current) setSelectedProposal(fresh);
     } catch (err) {
       setActionError(err.message);
     }
@@ -449,7 +418,10 @@ function ClientDashboard({ user, services }) {
         });
       }
 
+      setSelectedProposal(saved);
       if (shouldSubmit) {
+        const draft = saved;
+        setProposals((previous) => [draft, ...previous.filter((item) => item.id !== draft.id)]);
         saved = await apiJson(`/api/proposals/${saved.id}/submit`, {
           method: "POST",
         });
@@ -498,22 +470,26 @@ function ClientDashboard({ user, services }) {
           <button
             type="button"
             className="aa-btn aa-btn-ghost"
+            disabled={saving}
             onClick={startNewProposal}
           >
             + New proposal
           </button>
         </div>
 
+        {loadingList ? <p role="status">Loading your proposals…</p> :
+          listError ? <p className="aa-banner-error" role="alert">{listError} <button type="button" onClick={() => loadProposals()}>Retry</button></p> :
+          proposals.length === 0 && <p className="aa-list-empty">Your saved proposals will appear here. Start with the brief below.</p>}
         {proposals.length > 0 && (
-          <div className="aa-proposal-list aa-mt" role="list">
+          <div className="aa-proposal-list aa-mt">
             {proposals.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                role="listitem"
                 className={`aa-proposal-row${
                   selectedProposal?.id === item.id ? " is-selected" : ""
                 }`}
+                disabled={saving}
                 onClick={() => handleSelectProposal(item)}
               >
                 <div className="aa-row-main">
@@ -597,7 +573,7 @@ function ClientDashboard({ user, services }) {
                 <button
                   type="button"
                   className="aa-btn aa-btn-ghost"
-                  disabled={saving || services.length === 0}
+                  disabled={saving || previewState.isUpdatingScope || previewState.isGeneratingPreview || !services.length}
                   onClick={() => saveDraftAndMaybeSubmit(false)}
                 >
                   {saving ? "Saving..." : "Save draft"}
@@ -605,7 +581,7 @@ function ClientDashboard({ user, services }) {
                 <button
                   type="button"
                   className="aa-btn aa-btn-secondary"
-                  disabled={saving || services.length === 0}
+                  disabled={saving || previewState.isUpdatingScope || previewState.isGeneratingPreview || !services.length}
                   onClick={() => saveDraftAndMaybeSubmit(true)}
                 >
                   {selectedProposal?.status === "changes_requested"
@@ -645,6 +621,9 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [services, setServices] = useState([]);
+  const [sessionNotice, setSessionNotice] = useState("");
+  const [portalError, setPortalError] = useState("");
+  const [bootError, setBootError] = useState("");
   const [isProduction, setIsProduction] = useState(false);
 
   const navigate = (nextPath) => {
@@ -663,23 +642,29 @@ export default function App() {
 
   const refreshServices = async () => {
     try {
+      setPortalError("");
       const items = await apiJson("/api/services");
       setServices(items);
-    } catch {
+    } catch (err) {
+      setPortalError(err.message);
       setServices([]);
     }
   };
 
   const checkSessionAndBoot = async () => {
+    setBootError("");
+    setAuthChecked(false);
     try {
-      const [me, healthRes] = await Promise.all([
+      const [me] = await Promise.all([
         apiJson("/api/auth/me"),
-        fetch("/api/health").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch("/api/health").then((response) => response.json())
+          .then((health) => setIsProduction(health.environment === "production"))
+          .catch(() => setIsProduction(true)),
       ]);
       setUser(me);
-      setIsProduction(healthRes?.environment === "production");
       await refreshServices();
-    } catch {
+    } catch (err) {
+      if (err.status !== 401) setBootError(err.message);
       setUser(null);
     } finally {
       setAuthChecked(true);
@@ -691,11 +676,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!authChecked) return;
+    if (!authChecked || bootError) return;
     if (path === "/accept-invite") return;
 
     if (!user) {
-      if (path !== "/login") {
+      if (path !== "/login" && path !== "/") {
         navigate("/login");
       }
       return;
@@ -704,9 +689,22 @@ export default function App() {
     if (path === "/" || path === "/login") {
       navigate(user.role === "admin" ? "/admin" : "/portal");
     }
-  }, [authChecked, user, path]);
+  }, [authChecked, user, path, bootError]);
+
+  useEffect(() => {
+    if (!user) return;
+    const expired = () => {
+      setSessionNotice("Your session expired. Sign in again to continue.");
+      setUser(null);
+      setServices([]);
+      navigate("/login");
+    };
+    window.addEventListener("auraa:expired", expired);
+    return () => window.removeEventListener("auraa:expired", expired);
+  }, [user]);
 
   const handleLoggedIn = async (me) => {
+    setSessionNotice("");
     setUser(me);
     await refreshServices();
     navigate(me.role === "admin" ? "/admin" : "/portal");
@@ -714,14 +712,17 @@ export default function App() {
 
   const handleLogout = async () => {
     try {
-      await fetch("/api/auth/logout", {
+      const response = await fetch("/api/auth/logout", {
         method: "POST",
         credentials: "same-origin",
       });
-    } finally {
+      if (!response.ok && response.status !== 401) throw new Error();
+      setSessionNotice("");
       setUser(null);
       setServices([]);
       navigate("/login");
+    } catch {
+      setPortalError("Sign out failed. Please try again.");
     }
   };
 
@@ -747,8 +748,15 @@ export default function App() {
     );
   }
 
+  if (bootError) return <main className="auraa-app"><section className="aa-panel aa-auth-card">
+    <h1>Connection interrupted</h1><p role="alert">{bootError}</p>
+    <button className="aa-btn aa-btn-primary" onClick={checkSessionAndBoot}>Try again</button>
+  </section></main>;
+
+  if (!user && path === "/") return <LandingPage onSignIn={() => navigate("/login")} />;
+
   if (!user || path === "/login") {
-    return <LoginPage onLoggedIn={handleLoggedIn} />;
+    return <LoginPage onLoggedIn={handleLoggedIn} notice={sessionNotice} />;
   }
 
   const isOnAdminRoute = path === "/admin";
@@ -761,8 +769,8 @@ export default function App() {
           <div>
             <h1>
               {isOnAdminRoute && user.role === "admin"
-                ? "Admin Review Portal"
-                : "Client Proposal Portal"}
+                ? "Agency review"
+                : "Proposal studio"}
             </h1>
             <p className="aa-sub">
               Signed in as <strong>{user.fullName}</strong> ({user.email}) •{" "}
@@ -805,6 +813,7 @@ export default function App() {
       </header>
 
       <div className="aa-portal-container">
+        {portalError && <p className="aa-banner-error" role="alert">{portalError}</p>}
         {isOnAdminRoute && user.role !== "admin" ? (
           <section className="aa-panel aa-auth-card" role="alert">
             <h2>Access denied</h2>

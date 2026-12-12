@@ -5,12 +5,12 @@ export const PRICING_MODES = [
   {
     id: "standard",
     label: "Standard package",
-    hint: "Quotes the Standard tier for the chosen service",
+    hint: "Fixed scope and price at every budget.",
   },
   {
     id: "fit_to_budget",
     label: "Fit to budget",
-    hint: "Selects the highest curated tier within budget",
+    hint: "Highest package your budget covers.",
   },
 ];
 
@@ -117,8 +117,8 @@ function buildDraftInputs(lineItems) {
 export function Wordmark() {
   return (
     <div className="aa-wordmark" aria-label="Auraa wordmark">
-      <span className="aa-wordmark-name">AURAA</span>
-      <span className="aa-wordmark-tag">Client Proposal Portal</span>
+      <span className="aa-wordmark-name">Auraa<span aria-hidden="true">.</span></span>
+      <span className="aa-wordmark-tag">MEDIA</span>
     </div>
   );
 }
@@ -146,7 +146,7 @@ export default function ProposalWorkspace({
     initialProposal?.budgetInr != null ? String(initialProposal.budgetInr) : ""
   );
   const [pricingMode, setPricingMode] = useState(
-    initialProposal?.pricingMode ?? "standard"
+    initialProposal?.pricingMode ?? "fit_to_budget"
   );
   const [objective, setObjective] = useState(initialProposal?.objective ?? "");
   const [timelineText, setTimelineText] = useState(
@@ -184,7 +184,7 @@ export default function ProposalWorkspace({
     setBudgetInr(
       initialProposal?.budgetInr != null ? String(initialProposal.budgetInr) : ""
     );
-    setPricingMode(initialProposal?.pricingMode ?? "standard");
+    setPricingMode(initialProposal?.pricingMode ?? "fit_to_budget");
     setObjective(initialProposal?.objective ?? "");
     setTimelineText(initialProposal?.timelineText ?? "");
     setValidUntil(initialProposal?.validUntil ?? getDefaultValidUntil());
@@ -195,7 +195,7 @@ export default function ProposalWorkspace({
     setRequestError("");
     setIsGeneratingPreview(false);
     setIsUpdatingScope(false);
-  }, [initialProposal?.id, defaultClientName]);
+  }, [initialProposal?.id, initialProposal?.updatedAt, initialProposal?.status, defaultClientName]);
 
   useEffect(() => {
     return () => {
@@ -292,7 +292,7 @@ export default function ProposalWorkspace({
     setClientName("Demo Café");
     setServiceId(sampleService.id);
     setBudgetInr("15000");
-    setPricingMode("standard");
+    setPricingMode("fit_to_budget");
     setObjective(sampleService.defaultObjective);
     setTimelineText(sampleService.defaultTimelineText);
     setValidUntil(sampleService.defaultValidUntil || getDefaultValidUntil());
@@ -490,7 +490,7 @@ export default function ProposalWorkspace({
     <main className="aa-grid">
       <section className="aa-panel" aria-labelledby="aa-details">
         <h2 id="aa-details">
-          {isAdminMode ? "Proposal brief & quote controls" : "Client details"}
+          {isAdminMode ? "Proposal brief & quote controls" : "Project brief"}
         </h2>
         <p className="aa-panel-lead">
           {readOnly
@@ -691,7 +691,7 @@ export default function ProposalWorkspace({
               )}
               <button
                 type="submit"
-                className="aa-btn aa-btn-primary"
+                className={preview || isAdminMode ? "aa-btn aa-btn-ghost" : "aa-btn aa-btn-primary"}
                 disabled={isGeneratingPreview || services.length === 0}
               >
                 {isGeneratingPreview ? "Generating estimate..." : "Generate preview"}
@@ -796,6 +796,13 @@ export default function ProposalWorkspace({
               </div>
             </div>
 
+            <div className="aa-quote-value">
+              <span>{isApprovedView ? "Approved total" : "Estimated total"}</span>
+              <strong>{preview.totalFormatted}</strong>
+              {!isApprovedView && <small>{preview.overBudgetInr > 0
+                ? `${preview.overBudgetFormatted} over budget`
+                : `${preview.budgetRemainingFormatted} left in budget`}</small>}
+            </div>
             <dl className="aa-meta">
               <div>
                 <dt>Client</dt>
