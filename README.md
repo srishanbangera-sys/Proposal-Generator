@@ -18,9 +18,14 @@ npm run dev
 
 Open **http://localhost:5173** (or **http://127.0.0.1:8000** for the built single-origin server).
 
-On the **Sign in** screen, click either quick test account (or sign in manually):
-- **Client (`Demo Café`):** `client@auraa.local` / `AuraaClient123!`
-- **Admin (`Maya Admin`):** `admin@auraa.local` / `AuraaAdmin123!`
+With the server running, create your first one-time invitation in another terminal.
+Replace the example email and name with your own.
+
+```bash
+.venv/bin/python -m backend.cli invite --role admin --email you@example.com --name "Agency administrator"
+```
+
+Open the printed link to choose your password. Use **Invite accounts** in the admin portal to invite customers. Existing accounts keep their credentials. For a database used with the previous local demo login, retire those old demo accounts before sharing access.
 
 To start only the single-origin backend + built frontend without Vite dev mode:
 ```bash

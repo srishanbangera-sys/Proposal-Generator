@@ -212,7 +212,7 @@ async def admin_update_proposal(
         pricing_mode=payload.pricingMode if payload.pricingMode is not None else proposal.pricing_mode,
         custom_quantities=(
             payload.customQuantities
-            if payload.customQuantities is not None
+            if "customQuantities" in payload.model_fields_set
             else proposal.custom_quantities
         ),
         objective=payload.objective if payload.objective is not None else proposal.objective,
@@ -316,7 +316,7 @@ async def admin_approve_proposal(
         pricing_mode=payload.pricingMode if payload.pricingMode is not None else proposal.pricing_mode,
         custom_quantities=(
             payload.customQuantities
-            if payload.customQuantities is not None
+            if "customQuantities" in payload.model_fields_set
             else proposal.custom_quantities
         ),
         objective=payload.objective if payload.objective is not None else proposal.objective,

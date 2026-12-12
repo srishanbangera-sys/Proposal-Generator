@@ -9,9 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .auth import accept_user_invite, get_valid_invite_by_token, require_active_user
-from .config import Settings, get_settings
 from .db import get_async_session
-from .dev_seed import LOCAL_DEMO_ACCOUNTS
 from .models import User
 from .serializers import serialize_user
 
@@ -23,30 +21,6 @@ class AcceptInviteRequest(BaseModel):
     password: str
     fullName: str | None = None
     businessName: str | None = None
-
-
-@router.get("/demo-accounts")
-async def get_local_demo_accounts(
-    settings: Settings = Depends(get_settings),
-) -> dict[str, Any]:
-    """Return ready-to-use test credentials in zero-config local dev mode only."""
-    if not settings.should_auto_bootstrap_local:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Local demo accounts are disabled.",
-        )
-    return {
-        "enabled": True,
-        "accounts": [
-            {
-                "role": acc["role"],
-                "label": acc["label"],
-                "email": acc["email"],
-                "password": acc["password"],
-            }
-            for acc in LOCAL_DEMO_ACCOUNTS
-        ],
-    }
 
 
 @router.get("/me")

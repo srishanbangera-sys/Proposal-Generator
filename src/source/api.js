@@ -11,8 +11,9 @@ export async function readApiError(response, fallbackMessage) {
       } else if (Array.isArray(data?.detail) && data.detail[0]?.msg) {
         detail = data.detail[0].msg;
       }
+      const fieldMessage = Object.values(data?.errors || {}).find((value) => typeof value === "string");
       return {
-        detail,
+        detail: fieldMessage || detail,
         errors: data?.errors && typeof data.errors === "object" ? data.errors : null,
       };
     }
@@ -35,6 +36,7 @@ export async function apiJson(url, options = {}) {
     ...rest,
   });
 
+  if (response.status === 401) window.dispatchEvent(new Event("auraa:expired"));
   if (!response.ok) {
     const err = await readApiError(response, `Request failed (${response.status}).`);
     const error = new Error(err.detail);
@@ -60,6 +62,7 @@ export async function downloadProtectedPdf(url) {
     method: "GET",
     credentials: "same-origin",
   });
+  if (response.status === 401) window.dispatchEvent(new Event("auraa:expired"));
   const contentType = (response.headers.get("content-type") || "").toLowerCase();
   if (!response.ok || !contentType.includes("application/pdf")) {
     const err = await readApiError(

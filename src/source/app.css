@@ -1,12 +1,12 @@
 .auraa-app {
-  --ink: #1d2433;
-  --muted: #556074;
-  --line: #d5dae4;
-  --bg: #eef1f6;
+  --ink: #171d39;
+  --muted: #545d77;
+  --line: #d8ddeb;
+  --bg: #f6f7fd;
   --paper: #ffffff;
-  --surface-subtle: #f7f9fc;
-  --accent: #2d488f;
-  --accent-hover: #223873;
+  --surface-subtle: #f5f6fc;
+  --accent: #5439d8;
+  --accent-hover: #4128b8;
   --accent-ink: #ffffff;
   --err: #b3261e;
   --err-bg: #fdf2f1;
@@ -23,7 +23,7 @@
   padding: 24px 16px 56px;
   background: var(--bg);
   color: var(--ink);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
 }
 
@@ -36,10 +36,11 @@
 .auraa-app h1,
 .auraa-app h2,
 .auraa-app h3 {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 700;
+  font-family: "Inter Variable", system-ui, sans-serif;
+  font-weight: 690;
   margin: 0;
-  line-height: 1.25;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
 }
 
 .auraa-app h1 {
@@ -94,7 +95,7 @@
 }
 
 .auraa-app .aa-wordmark-name {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Inter Variable", system-ui, sans-serif;
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -129,8 +130,7 @@
   }
 
   .auraa-app .aa-panel {
-    position: sticky;
-    top: 24px;
+    position: static;
   }
 }
 
@@ -167,7 +167,7 @@
 }
 
 .auraa-app .aa-empty-title {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Inter Variable", system-ui, sans-serif;
   font-size: 1.1rem;
   font-weight: 700;
   margin-bottom: 6px;
@@ -209,7 +209,7 @@
   gap: 2px;
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid #98a1b3;
+  border: 1px solid #aab0c9;
   border-radius: 8px;
   background: #ffffff;
   cursor: pointer;
@@ -225,7 +225,7 @@
   border-color: var(--accent);
   border-width: 2px;
   padding: 9px 11px;
-  background: #f2f5fc;
+  background: #f0edff;
 }
 
 .auraa-app .aa-mode-option input[type="radio"] {
@@ -270,7 +270,7 @@
   font: inherit;
   color: var(--ink);
   background: #ffffff;
-  border: 1px solid #98a1b3;
+  border: 1px solid #aab0c9;
   border-radius: 8px;
   transition: border-color 0.15s ease;
 }
@@ -382,8 +382,8 @@
 }
 
 .auraa-app .aa-btn-secondary {
-  background: #1d2433;
-  border-color: #1d2433;
+  background: #171d39;
+  border-color: #171d39;
   color: #ffffff;
 }
 
@@ -590,7 +590,7 @@
   margin: 10px 0 0;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #f2f5fc;
+  background: #f0edff;
   border-left: 4px solid var(--accent);
   color: var(--ink);
   font-size: 0.92rem;
@@ -666,7 +666,7 @@
   padding: 0;
   display: inline-grid;
   place-items: center;
-  border: 1px solid #98a1b3;
+  border: 1px solid #aab0c9;
   border-radius: 6px;
   background: #ffffff;
   color: var(--ink);
@@ -831,7 +831,7 @@
 }
 
 .auraa-app .aa-status-in_review {
-  background: #e9effc;
+  background: #efeaff;
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -858,7 +858,7 @@
   display: inline-block;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #e9effc;
+  background: #efeaff;
   border: 1px solid var(--accent);
   color: var(--accent);
   font-size: 0.78rem;
@@ -911,7 +911,7 @@
   border-color: var(--accent);
   border-width: 2px;
   padding: 11px 13px;
-  background: #f2f5fc;
+  background: #f0edff;
 }
 
 .auraa-app .aa-row-main {
@@ -1038,39 +1038,155 @@
   overflow-wrap: anywhere;
 }
 
-.auraa-app .aa-demo-box {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+/* Agency masthead, document cover and portal layout. */
+.auraa-app {
+  --cover: #b8a7ff;
+  --focus: #1c69ad;
+  overflow-wrap: anywhere;
 }
-
-.auraa-app .aa-demo-title {
-  margin: 0 0 10px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--muted);
+.auraa-app .aa-header {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
 }
-
-.auraa-app .aa-demo-buttons {
+.auraa-app .aa-header, .auraa-app .aa-portal-container,
+.auraa-app .aa-login-layout, .auraa-app .aa-grid { max-width: 1240px; }
+.auraa-app .aa-grid { width: 100%; }
+.auraa-app .aa-wordmark {
+  background: transparent;
+  border: 0;
+  min-width: auto;
+  padding: 0 14px 0 0;
+}
+.auraa-app .aa-wordmark-name {
+  font-size: 2.6rem;
+  letter-spacing: -.085em;
+  line-height: .9;
+  color: #1e2455;
+}
+.aa-wordmark-name span { color: #6948ee; }
+.auraa-app .aa-wordmark-tag {
+  letter-spacing: .32em;
+  font-size: .59rem;
+  font-weight: 750;
+  margin: 6px 0 0 3px;
+}
+.auraa-app .aa-masthead { justify-content: space-between; }
+.aa-masthead > span { font-size: .84rem; color: var(--muted); }
+.aa-login-layout {
+  margin: 36px auto 0;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  border-radius: 18px;
+  overflow: hidden;
+  background: white;
+  border: 1px solid var(--line);
+}
+.auraa-app .aa-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #232659;
+  color: #fff9ea;
+  padding: clamp(28px,4vw,65px);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  justify-content: flex-end;
+  min-height: 585px;
+}
+.auraa-app .aa-cover h1 { font-size: clamp(3rem,5vw,5.4rem); letter-spacing: -.065em; line-height: .96; }
+.aa-cover h1 em { color: #c8bcff; font-weight: normal; }
+.auraa-app .aa-cover p { max-width: 32ch; margin: 18px 0 0; color: #e0e2fa; }
+.aa-cover-art { position: relative; height: 175px; width: 240px; margin-bottom: 45px; }
+.aa-cover-art i {
+  position: absolute; width: 125px; height: 158px; left: 24px; top: 4px;
+  border-radius: 3px 32px 3px 3px; transform: rotate(-20deg);
+  background: repeating-linear-gradient(0deg,#97ddea 0 8px,#82ccda 8px 10px);
+}
+.aa-cover-art i:nth-child(2) { left: 72px; transform: rotate(4deg); background: #e2defe; }
+.aa-cover-art i:nth-child(3) { left: 117px; transform: rotate(22deg); background: var(--cover); }
+.aa-cover-art i:last-child::after {
+  content: ""; position: absolute; inset: 23px 18px 55px;
+  border-top: 3px solid #534787;
+  background: repeating-linear-gradient(0deg, transparent 0 11px,#8070ac 11px 12px);
+}
+.auraa-app .aa-login-panel { border: 0; box-shadow: none; padding: clamp(26px,5vw,80px); align-self: center; }
+.auraa-app .aa-login-panel h2 { font-size: 2.55rem; }
+.aa-login-panel .aa-actions button { width: 100%; }
+.aa-entry { display: flex; background: var(--surface-subtle); border-radius: 10px; padding: 4px; margin: 22px 0 12px; }
+.aa-entry button {
+  flex: 1; border: 0; background: transparent; color: var(--muted); border-radius: 7px;
+  padding: 10px; font: inherit; font-weight: 600; cursor: pointer;
+}
+.aa-entry button[aria-pressed=true] { background: var(--accent); color: white; }
+.auraa-app :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.auraa-app .aa-panel h2, .auraa-app .aa-doc h2 { font-size: 1.65rem; }
+.auraa-app .aa-login-panel h2 { font-size: 2.55rem; }
+.auraa-app .aa-btn { border-width: 1px; }
+.auraa-app .aa-btn-ghost { border-color: var(--line); background: var(--paper); }
+.aa-list-empty { padding-top: 14px; color: var(--muted); }
+.auraa-app .aa-client-proposals-bar, .auraa-app .aa-queue-bar { border-top: 4px solid var(--accent); }
+.auraa-app .aa-doc { border-top: 6px solid #6d54ed; }
+.aa-quote-value { display: grid; padding: 20px; margin: 20px 0; border-radius: 8px; background: #232659; color: #fff9ea; }
+.aa-quote-value strong { font: 500 2.4rem "Inter Variable",system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.aa-quote-value small { color: #d9ddff; }
+.auraa-app .aa-empty { background: #f0f2fd; border-color: #b8c0de; }
+.auraa-app .aa-preview-col .aa-empty { padding: 60px 24px; }
+.auraa-app .aa-tab { transition: background-color .16s ease, color .16s ease; }
+.auraa-app .aa-header-brand > div, .auraa-app .aa-row-meta, .auraa-app .aa-filter-field { min-width: 0; }
+@media (min-width: 880px) {
+  .auraa-app .aa-grid { grid-template-columns: minmax(345px, .85fr) minmax(0, 1.35fr); }
+}
+@media (max-width: 720px) {
+  .aa-login-layout { grid-template-columns: 1fr; margin-top: 18px; }
+  .auraa-app .aa-cover { min-height: 180px; }
+  .aa-cover-art { position: absolute; right: -94px; top: -54px; transform: scale(.55); z-index: -1; }
+  .auraa-app .aa-cover h1 { font-size: 2.65rem; }
+  .auraa-app .aa-header-brand { align-items: flex-start; }
+  .aa-row-meta { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aa-doc { animation: aa-paper-in .2s ease-out; }
+  @keyframes aa-paper-in { from { transform: translateY(4px); } to { transform: none; } }
+  @supports (animation-timeline: view()) {
+    .aa-cover-art { animation: aa-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    @keyframes aa-reveal { from { opacity: .45; translate: 0 8px; } to { opacity: 1; translate: 0; } }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auraa-app *, .auraa-app *::before, .auraa-app *::after { transition: none !important; animation: none !important; }
 }
 
-.auraa-app .aa-demo-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  font-weight: 600;
+.aa-public {
+  background: radial-gradient(ellipse at 100% 18%, #e2dbff 0, transparent 38%),
+    radial-gradient(ellipse at 0 46%, #d8f6fb 0, transparent 34%), #f9faff;
 }
-
-.auraa-app .aa-demo-btn code {
-  font-size: 0.8rem;
-  color: var(--muted);
-  font-weight: 500;
+.aa-public .aa-header nav { display: flex; gap: 22px; align-items: center; }
+.aa-public nav a { color: var(--ink); font-weight: 600; font-size: .9rem; }
+.aa-landing { max-width: 1240px; margin: auto; }
+.aa-hero { display: grid; grid-template-columns: .8fr 1.25fr; gap: clamp(24px,4vw,68px); align-items: center; padding: clamp(30px,6vw,96px) 0; }
+.auraa-app .aa-hero h1 { font-size: clamp(2.65rem,4.3vw,4.25rem); line-height: 1.02; letter-spacing: -.065em; font-weight: 760; }
+.aa-hero em { display: block; font-style: normal; color: var(--accent); }
+.auraa-app .aa-hero p { margin: 20px 0 26px; max-width: 40ch; color: var(--muted); }
+.aa-product-shot { margin: 0; padding: 10px; min-width: 0; border: 1px solid #cbd0f1; border-radius: 14px; background: #ffffffeb; box-shadow: 0 14px 38px #3d407422; }
+.aa-product-shot figcaption { display: flex; gap: 12px; align-items: center; padding: 5px 8px 12px; font-size: .78rem; font-weight: 600; }
+.auraa-app .aa-product-shot .aa-wordmark-name { font-size: 1.5rem; }
+.auraa-app .aa-product-shot .aa-wordmark-tag { font-size: .46rem; }
+.aa-product-shot img { display: block; width: 100%; border-radius: 5px; }
+.aa-workflow { padding: 20px 0 48px; }
+.aa-workflow-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-top: 16px; }
+.aa-workflow-cards article { padding: 24px; border: 1px solid var(--line); background: #fff; border-radius: 12px; }
+.auraa-app .aa-workflow-cards h3 { margin: 0 0 10px; font-size: 1.12rem; }
+.aa-workflow-cards p { font-size: .93rem; color: var(--muted); }
+.aa-workflow-cards article::before { content: ""; display: block; background: #7460e9; width: 32px; height: 4px; border-radius: 8px; margin-bottom: 16px; }
+.aa-workflow-cards article:nth-child(2)::before { background: #3399ad; }
+.aa-workflow-cards article:nth-child(3)::before { background: #a268cc; }
+@media (max-width: 720px) {
+  .aa-hero, .aa-workflow-cards { grid-template-columns: 1fr; }
+  .aa-workflow-cards { gap: 10px; }
 }
-
-
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .aa-workflow-cards article { animation: aa-section-in linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    @keyframes aa-section-in { from { opacity: .7; translate: 0 6px; } to { opacity: 1; translate: 0; } }
+  }
+}
