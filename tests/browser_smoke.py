@@ -86,7 +86,7 @@ def run():
         expect(client.get_by_role("button", name="See workspace")).to_be_focused()
         client.set_viewport_size({"width": 360, "height": 800})
         capture(client, "landing-mobile")
-        client.get_by_role("button", name="Open proposal studio").click()
+        client.locator(".aa-hero").get_by_role("button", name="Open proposal studio", exact=True).click()
         expect(client.get_by_label("Password", exact=True)).to_be_visible()
         client.set_viewport_size({"width": 1360, "height": 920})
         client.goto("/portal")
