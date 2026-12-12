@@ -17,7 +17,9 @@ from .quotes import (
     ProposalValidationError,
     build_pdf_filename,
     build_proposal_quote,
+    default_valid_until_date,
     format_paise_inr,
+    format_timeline_text,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -29,6 +31,10 @@ class ProposalRequest(BaseModel):
     serviceId: Any = None
     budgetInr: Any = None
     pricingMode: Any = None
+    customQuantities: Any = None
+    objective: Any = None
+    timelineText: Any = None
+    validUntil: Any = None
 
 
 def create_app(dist_dir: Path | None = None) -> FastAPI:
@@ -65,11 +71,16 @@ def create_app(dist_dir: Path | None = None) -> FastAPI:
 
     @app.get("/api/services")
     def list_services() -> list[dict[str, str]]:
+        default_valid = default_valid_until_date().isoformat()
         return [
             {
                 "id": service.id,
                 "name": service.name,
                 "durationLabel": service.duration_label,
+                "demoRatesNote": service.demo_rates_note,
+                "defaultObjective": service.objective,
+                "defaultTimelineText": format_timeline_text(service.timeline),
+                "defaultValidUntil": default_valid,
             }
             for service in SERVICES.values()
         ]
@@ -81,6 +92,10 @@ def create_app(dist_dir: Path | None = None) -> FastAPI:
             service_id=payload.serviceId,
             budget_inr=payload.budgetInr,
             pricing_mode=payload.pricingMode,
+            custom_quantities=payload.customQuantities,
+            objective=payload.objective,
+            timeline_text=payload.timelineText,
+            valid_until=payload.validUntil,
         )
         return quote.to_preview_dict()
 
@@ -91,6 +106,10 @@ def create_app(dist_dir: Path | None = None) -> FastAPI:
             service_id=payload.serviceId,
             budget_inr=payload.budgetInr,
             pricing_mode=payload.pricingMode,
+            custom_quantities=payload.customQuantities,
+            objective=payload.objective,
+            timeline_text=payload.timelineText,
+            valid_until=payload.validUntil,
         )
         if not quote.has_eligible_package or quote.selected_tier is None:
             message = (
@@ -137,4 +156,3 @@ def create_app(dist_dir: Path | None = None) -> FastAPI:
 
 
 app = create_app()
-

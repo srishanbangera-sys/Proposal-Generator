@@ -122,8 +122,8 @@ def _build_styles() -> dict[str, ParagraphStyle]:
         "meta_value": ParagraphStyle(
             "AuraaMetaValue",
             fontName="NotoSans-Bold",
-            fontSize=10,
-            leading=14,
+            fontSize=9.8,
+            leading=13.5,
             textColor=_INK,
             wordWrap="CJK",
         ),
@@ -133,40 +133,41 @@ def _build_styles() -> dict[str, ParagraphStyle]:
             fontSize=11.5,
             leading=16,
             textColor=_ACCENT,
-            spaceBefore=14,
-            spaceAfter=6,
+            spaceBefore=12,
+            spaceAfter=5,
             keepWithNext=True,
         ),
         "body": ParagraphStyle(
             "AuraaBody",
             fontName="NotoSans",
-            fontSize=9.8,
-            leading=15,
+            fontSize=9.5,
+            leading=14.2,
             textColor=_INK,
             wordWrap="CJK",
         ),
         "bullet": ParagraphStyle(
             "AuraaBullet",
             fontName="NotoSans",
-            fontSize=9.8,
-            leading=14.5,
+            fontSize=9.5,
+            leading=14,
             textColor=_INK,
             leftIndent=14,
             firstLineIndent=-10,
-            spaceAfter=4,
+            spaceAfter=3.5,
             wordWrap="CJK",
         ),
         "timeline_when": ParagraphStyle(
             "AuraaTimelineWhen",
             fontName="NotoSans-Bold",
-            fontSize=9.5,
-            leading=14,
+            fontSize=9.3,
+            leading=13.5,
             textColor=_INK,
+            wordWrap="CJK",
         ),
         "table_header": ParagraphStyle(
             "AuraaTableHeader",
             fontName="NotoSans-Bold",
-            fontSize=8.5,
+            fontSize=8.3,
             leading=11,
             textColor=_MUTED,
             alignment=TA_LEFT,
@@ -174,7 +175,7 @@ def _build_styles() -> dict[str, ParagraphStyle]:
         "table_header_num": ParagraphStyle(
             "AuraaTableHeaderNum",
             fontName="NotoSans-Bold",
-            fontSize=8.5,
+            fontSize=8.3,
             leading=11,
             textColor=_MUTED,
             alignment=TA_RIGHT,
@@ -182,30 +183,30 @@ def _build_styles() -> dict[str, ParagraphStyle]:
         "table_cell": ParagraphStyle(
             "AuraaTableCell",
             fontName="NotoSans",
-            fontSize=9.8,
-            leading=14,
+            fontSize=9.5,
+            leading=13.5,
             textColor=_INK,
             wordWrap="CJK",
         ),
         "table_num": ParagraphStyle(
             "AuraaTableNum",
             fontName="NotoSans",
-            fontSize=9.8,
-            leading=14,
+            fontSize=9.5,
+            leading=13.5,
             textColor=_INK,
             alignment=TA_RIGHT,
         ),
         "table_total_label": ParagraphStyle(
             "AuraaTableTotalLabel",
             fontName="NotoSans-Bold",
-            fontSize=10.5,
+            fontSize=10.2,
             leading=14,
             textColor=_INK,
         ),
         "table_total_val": ParagraphStyle(
             "AuraaTableTotalVal",
             fontName="NotoSans-Bold",
-            fontSize=10.5,
+            fontSize=10.2,
             leading=14,
             textColor=_INK,
             alignment=TA_RIGHT,
@@ -213,8 +214,8 @@ def _build_styles() -> dict[str, ParagraphStyle]:
         "note": ParagraphStyle(
             "AuraaNote",
             fontName="NotoSans",
-            fontSize=8.5,
-            leading=12.5,
+            fontSize=8.4,
+            leading=12,
             textColor=_MUTED,
         ),
     }
@@ -256,8 +257,8 @@ def render_proposal_pdf(quote: ProposalQuote) -> bytes:
         pagesize=A4,
         leftMargin=margin,
         rightMargin=margin,
-        topMargin=18 * mm,
-        bottomMargin=22 * mm,
+        topMargin=17 * mm,
+        bottomMargin=21 * mm,
         title=f"Auraa Proposal - {quote.client_name}",
         author="Auraa",
     )
@@ -321,93 +322,120 @@ def render_proposal_pdf(quote: ProposalQuote) -> bytes:
         )
         story.append(header_table)
 
-    story.append(Spacer(1, 8))
-    story.append(HRFlowable(width="100%", thickness=1.8, color=_INK, spaceAfter=12))
+    story.append(Spacer(1, 7))
+    story.append(HRFlowable(width="100%", thickness=1.8, color=_INK, spaceAfter=10))
 
     # Title and client subtitle (long names wrap cleanly)
     story.append(Paragraph("Service Proposal", styles["doc_title"]))
     story.append(
         Paragraph(f"Prepared for {escape(quote.client_name)}", styles["doc_subtitle"])
     )
-    story.append(Spacer(1, 10))
+    story.append(Spacer(1, 9))
 
     # Client metadata block (no budget, remaining/overage, or internal comparison)
-    meta_rows = [
+    package_label = (
+        f"{quote.selected_tier.name} (Custom scope)"
+        if quote.is_customized
+        else quote.selected_tier.name
+    )
+
+    meta_top = Table(
         [
             [
-                Paragraph("CLIENT", styles["meta_label"]),
-                Spacer(1, 2),
-                Paragraph(escape(quote.client_name), styles["meta_value"]),
-            ],
-            [
-                Paragraph("SERVICE", styles["meta_label"]),
-                Spacer(1, 2),
-                Paragraph(escape(quote.service.name), styles["meta_value"]),
-            ],
+                [
+                    Paragraph("CLIENT", styles["meta_label"]),
+                    Spacer(1, 2),
+                    Paragraph(escape(quote.client_name), styles["meta_value"]),
+                ],
+                [
+                    Paragraph("SERVICE", styles["meta_label"]),
+                    Spacer(1, 2),
+                    Paragraph(escape(quote.service.name), styles["meta_value"]),
+                ],
+            ]
         ],
-        [
-            [
-                Paragraph("PACKAGE", styles["meta_label"]),
-                Spacer(1, 2),
-                Paragraph(escape(quote.selected_tier.name), styles["meta_value"]),
-            ],
-            [
-                Paragraph("DURATION", styles["meta_label"]),
-                Spacer(1, 2),
-                Paragraph(
-                    escape(quote.service.duration_label.capitalize()),
-                    styles["meta_value"],
-                ),
-            ],
-        ],
-    ]
-    meta_table = Table(
-        meta_rows,
         colWidths=[content_width * 0.52, content_width * 0.48],
     )
-    meta_table.setStyle(
+    meta_top.setStyle(
         TableStyle(
             [
                 ("BACKGROUND", (0, 0), (-1, -1), _SUBTLE),
                 ("BOX", (0, 0), (-1, -1), 0.75, _LINE),
-                ("LINEBEFORE", (1, 0), (1, 1), 0.5, _LINE),
-                ("LINEABOVE", (0, 1), (1, 1), 0.5, _LINE),
+                ("LINEBEFORE", (1, 0), (1, 0), 0.5, _LINE),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("LEFTPADDING", (0, 0), (-1, -1), 10),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 10),
-                ("TOPPADDING", (0, 0), (-1, -1), 8),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 7),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
             ]
         )
     )
-    story.append(meta_table)
 
-    # Objective
+    meta_bottom = Table(
+        [
+            [
+                [
+                    Paragraph("PACKAGE", styles["meta_label"]),
+                    Spacer(1, 2),
+                    Paragraph(escape(package_label), styles["meta_value"]),
+                ],
+                [
+                    Paragraph("TIMELINE", styles["meta_label"]),
+                    Spacer(1, 2),
+                    Paragraph(
+                        escape(quote.service.duration_label.capitalize()),
+                        styles["meta_value"],
+                    ),
+                ],
+                [
+                    Paragraph("QUOTE VALID UNTIL", styles["meta_label"]),
+                    Spacer(1, 2),
+                    Paragraph(escape(quote.valid_until_formatted), styles["meta_value"]),
+                ],
+            ]
+        ],
+        colWidths=[content_width * 0.36, content_width * 0.30, content_width * 0.34],
+    )
+    meta_bottom.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), _SUBTLE),
+                ("LINEBELOW", (0, 0), (-1, -1), 0.75, _LINE),
+                ("LINEBEFORE", (0, 0), (0, 0), 0.75, _LINE),
+                ("LINEAFTER", (-1, 0), (-1, 0), 0.75, _LINE),
+                ("LINEBEFORE", (1, 0), (2, 0), 0.5, _LINE),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 7),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+            ]
+        )
+    )
+    story.append(meta_top)
+    story.append(meta_bottom)
+
+    # Objective (editable)
     story.append(Paragraph("Objective", styles["section"]))
-    story.append(Paragraph(escape(quote.service.objective), styles["body"]))
+    story.append(Paragraph(escape(quote.objective), styles["body"]))
 
     # Scope / deliverables
     story.append(Paragraph("Scope & Deliverables", styles["section"]))
     for deliverable in quote.service.deliverables:
         story.append(Paragraph(f"•&nbsp;&nbsp;{escape(deliverable)}", styles["bullet"]))
 
-    # Timeline
-    story.append(
-        Paragraph(
-            f"Timeline: {escape(quote.service.duration_label)}",
-            styles["section"],
-        )
-    )
+    # Delivery timeline (editable)
+    story.append(Paragraph("Delivery Timeline", styles["section"]))
     timeline_rows = [
         [
             Paragraph(escape(step.when), styles["timeline_when"]),
             Paragraph(escape(step.what), styles["body"]),
         ]
-        for step in quote.service.timeline
+        for step in quote.timeline
     ]
     timeline_table = Table(
         timeline_rows,
-        colWidths=[24 * mm, content_width - 24 * mm],
+        colWidths=[28 * mm, content_width - 28 * mm],
     )
     timeline_table.setStyle(
         TableStyle(
@@ -417,8 +445,8 @@ def render_proposal_pdf(quote: ProposalQuote) -> bytes:
                 ("LINEBELOW", (0, -1), (-1, -1), 0.5, _LINE),
                 ("LEFTPADDING", (0, 0), (-1, -1), 0),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                ("TOPPADDING", (0, 0), (-1, -1), 6),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
             ]
         )
     )
@@ -474,19 +502,24 @@ def render_proposal_pdf(quote: ProposalQuote) -> bytes:
                 ("LINEABOVE", (0, total_row_idx), (-1, total_row_idx), 1.4, _INK),
                 ("LEFTPADDING", (0, 0), (-1, -1), 9),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 9),
-                ("TOPPADDING", (0, 0), (-1, -1), 7),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
             ]
         )
     )
     story.append(pricing_table)
-    story.append(Spacer(1, 10))
+    story.append(Spacer(1, 6))
     story.append(
         Paragraph(
-            "Demo service rates shown for proposal preview. Pricing reflects the selected package deliverables listed above.",
+            f"{escape(quote.service.demo_rates_note)} Pricing reflects the selected deliverables listed above.",
             styles["note"],
         )
     )
+
+    # Next steps
+    story.append(Paragraph("Next Steps", styles["section"]))
+    for idx, step_text in enumerate(quote.next_steps, start=1):
+        story.append(Paragraph(f"{idx}.&nbsp;&nbsp;{escape(step_text)}", styles["bullet"]))
 
     doc.build(story, onFirstPage=_draw_page_chrome, onLaterPages=_draw_page_chrome)
     return buffer.getvalue()

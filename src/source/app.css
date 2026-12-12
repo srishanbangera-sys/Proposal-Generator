@@ -262,7 +262,8 @@
 }
 
 .auraa-app input,
-.auraa-app select {
+.auraa-app select,
+.auraa-app textarea {
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
@@ -274,16 +275,48 @@
   transition: border-color 0.15s ease;
 }
 
+.auraa-app textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+
 .auraa-app input:hover,
-.auraa-app select:hover {
+.auraa-app select:hover,
+.auraa-app textarea:hover {
   border-color: #667085;
 }
 
 .auraa-app input[aria-invalid="true"],
-.auraa-app select[aria-invalid="true"] {
+.auraa-app select[aria-invalid="true"],
+.auraa-app textarea[aria-invalid="true"] {
   border-color: var(--err);
   border-width: 2px;
   background: var(--err-bg);
+}
+
+.auraa-app .aa-subsection {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.auraa-app .aa-subsection-title {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.auraa-app .aa-field-help {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.auraa-app .aa-field-help code {
+  font-size: 0.78rem;
+  background: var(--surface-subtle);
+  padding: 1px 4px;
+  border-radius: 4px;
 }
 
 .auraa-app .aa-money {
@@ -397,7 +430,10 @@
 
 .auraa-app input:focus-visible,
 .auraa-app select:focus-visible,
-.auraa-app .aa-btn:focus-visible {
+.auraa-app textarea:focus-visible,
+.auraa-app .aa-btn:focus-visible,
+.auraa-app .aa-btn-link:focus-visible,
+.auraa-app .aa-qty-step:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -573,5 +609,96 @@
 
 .auraa-app .aa-ineligible-detail {
   margin: 0;
+}
+
+.auraa-app .aa-pricing-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.auraa-app .aa-pricing-head h3 {
+  margin: 0;
+}
+
+.auraa-app .aa-scope-edit-hint {
+  margin: 6px 0 10px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.auraa-app .aa-btn-link {
+  background: transparent;
+  border: 0;
+  padding: 4px 2px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.auraa-app .aa-btn-link:hover:not(:disabled) {
+  color: var(--accent-hover);
+}
+
+.auraa-app .aa-btn-link:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.auraa-app .aa-qty-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.auraa-app .aa-qty-step {
+  width: 30px;
+  height: 32px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid #98a1b3;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auraa-app .aa-qty-step:hover:not(:disabled) {
+  background: var(--surface-subtle);
+  border-color: #667085;
+}
+
+.auraa-app .aa-qty-step:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.auraa-app .aa-qty-input {
+  width: 52px;
+  min-height: 32px;
+  padding: 4px 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.auraa-app .aa-next-steps {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.auraa-app .aa-next-steps li + li {
+  margin-top: 6px;
 }
 

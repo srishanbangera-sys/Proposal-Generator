@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 import math
 import re
@@ -15,11 +16,18 @@ from .catalogue import (
     VALID_PRICING_MODES,
     PackageTier,
     ServiceDefinition,
+    TimelineStep,
 )
 
 _BUDGET_RE = re.compile(r"^[+-]?\d+(?:\.\d+)?$")
+_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _MAX_CLIENT_NAME_LEN = 200
+_MAX_OBJECTIVE_LEN = 600
+_MAX_TIMELINE_LEN = 1200
+_MAX_TIMELINE_STEPS = 15
+_MAX_QTY_PER_ITEM = 1000
 _MAX_BUDGET_INR = Decimal("100000000000")  # 10,000 crore sanity limit
+_DEFAULT_VALIDITY_DAYS = 14
 
 
 class ProposalValidationError(ValueError):
@@ -38,6 +46,7 @@ class PricedLineItem:
     unit_singular: str
     unit_plural: str
     quantity: int
+    recommended_quantity: int
     unit_price_paise: int
     amount_paise: int
 
@@ -54,6 +63,7 @@ class PricedLineItem:
             "id": self.id,
             "label": self.label,
             "quantity": self.quantity,
+            "recommendedQuantity": self.recommended_quantity,
             "unitPricePaise": self.unit_price_paise,
             "unitPriceInr": self.unit_price_inr,
             "unitPriceFormatted": format_paise_inr(self.unit_price_paise),
@@ -97,7 +107,12 @@ class ProposalQuote:
     pricing_mode: str
     is_sample: bool
     has_eligible_package: bool
+    is_customized: bool
     selected_tier: PackageTier | None
+    objective: str
+    timeline: tuple[TimelineStep, ...]
+    valid_until: date
+    next_steps: tuple[str, ...]
     line_items: tuple[PricedLineItem, ...]
     budget_paise: int
     total_paise: int
@@ -137,22 +152,36 @@ class ProposalQuote:
     def shortfall_inr(self) -> int | float:
         return paise_to_inr_number(self.shortfall_paise)
 
+    @property
+    def valid_until_iso(self) -> str:
+        return self.valid_until.isoformat()
+
+    @property
+    def valid_until_formatted(self) -> str:
+        return format_date_display(self.valid_until)
+
     def to_preview_dict(self) -> dict[str, Any]:
         return {
             "clientName": self.client_name,
             "serviceId": self.service.id,
             "serviceName": self.service.name,
             "durationLabel": self.service.duration_label,
+            "demoRatesNote": self.service.demo_rates_note,
             "pricingMode": self.pricing_mode,
             "isSample": self.is_sample,
             "isDemoRates": True,
             "hasEligiblePackage": self.has_eligible_package,
+            "isCustomized": self.is_customized,
             "selectedTierId": self.selected_tier.id if self.selected_tier else None,
             "selectedTierName": self.selected_tier.name if self.selected_tier else None,
             "selectedTierSummary": self.selected_tier.summary if self.selected_tier else None,
-            "objective": self.service.objective,
+            "objective": self.objective,
             "deliverables": list(self.service.deliverables),
-            "timeline": [{"when": step.when, "what": step.what} for step in self.service.timeline],
+            "timeline": [{"when": step.when, "what": step.what} for step in self.timeline],
+            "timelineText": format_timeline_text(self.timeline),
+            "validUntil": self.valid_until_iso,
+            "validUntilFormatted": self.valid_until_formatted,
+            "nextSteps": list(self.next_steps),
             "lineItems": [item.to_dict() for item in self.line_items],
             "budgetPaise": self.budget_paise,
             "budgetInr": self.budget_inr,
@@ -177,6 +206,19 @@ class ProposalQuote:
             "reductionsFromStandard": [item.to_dict() for item in self.reductions],
             "reductionSummary": self.reduction_summary,
         }
+
+
+def default_valid_until_date(today: date | None = None) -> date:
+    base = today if today is not None else date.today()
+    return base + timedelta(days=_DEFAULT_VALIDITY_DAYS)
+
+
+def format_date_display(value: date) -> str:
+    return f"{value.day} {value.strftime('%b %Y')}"
+
+
+def format_timeline_text(steps: tuple[TimelineStep, ...]) -> str:
+    return "\n".join(f"{step.when}: {step.what}" for step in steps)
 
 
 def paise_to_inr_number(paise: int) -> int | float:
@@ -253,12 +295,119 @@ def normalize_pricing_mode(raw_mode: Any) -> str:
     return raw_mode.strip()
 
 
+def parse_objective(raw_objective: Any, service: ServiceDefinition | None) -> str:
+    if raw_objective is None:
+        return service.objective if service is not None else ""
+    if not isinstance(raw_objective, str) or not raw_objective.strip():
+        raise ValueError("Enter the proposal objective.")
+    normalized = " ".join(raw_objective.strip().split())
+    if len(normalized) > _MAX_OBJECTIVE_LEN:
+        raise ValueError(f"Objective must be {_MAX_OBJECTIVE_LEN} characters or fewer.")
+    return normalized
+
+
+def parse_timeline(
+    raw_timeline: Any, service: ServiceDefinition | None
+) -> tuple[TimelineStep, ...]:
+    if raw_timeline is None:
+        return service.timeline if service is not None else ()
+    if not isinstance(raw_timeline, str) or not raw_timeline.strip():
+        raise ValueError("Enter at least one delivery timeline milestone.")
+    if len(raw_timeline) > _MAX_TIMELINE_LEN:
+        raise ValueError(
+            f"Delivery timeline must be {_MAX_TIMELINE_LEN} characters or fewer."
+        )
+
+    lines = [line.strip() for line in raw_timeline.splitlines() if line.strip()]
+    if not lines:
+        raise ValueError("Enter at least one delivery timeline milestone.")
+    if len(lines) > _MAX_TIMELINE_STEPS:
+        raise ValueError(
+            f"Use {_MAX_TIMELINE_STEPS} or fewer delivery timeline milestones."
+        )
+
+    steps: list[TimelineStep] = []
+    for idx, line in enumerate(lines, start=1):
+        if ":" in line:
+            when_part, what_part = line.split(":", 1)
+            when = when_part.strip()[:40]
+            what = what_part.strip()
+            if when and what:
+                steps.append(TimelineStep(when=when, what=what))
+                continue
+        steps.append(TimelineStep(when=f"Step {idx}", what=line))
+    return tuple(steps)
+
+
+def parse_valid_until(raw_date: Any) -> date:
+    if raw_date is None:
+        return default_valid_until_date()
+    if not isinstance(raw_date, str) or not raw_date.strip():
+        raise ValueError("Choose a quote validity date.")
+    cleaned = raw_date.strip()
+    if not _ISO_DATE_RE.match(cleaned):
+        raise ValueError("Use YYYY-MM-DD format for the quote validity date.")
+    try:
+        return date.fromisoformat(cleaned)
+    except ValueError as exc:
+        raise ValueError("Choose a valid calendar date.") from exc
+
+
+def parse_custom_quantities(
+    raw_quantities: Any,
+    recommended_pkg: PricedPackage,
+) -> dict[str, int]:
+    """Validate optional custom line-item quantities as whole integers >= 0."""
+    if raw_quantities is None:
+        return {}
+    if not isinstance(raw_quantities, dict):
+        raise ValueError("Deliverable quantities must be provided per item.")
+
+    allowed_ids = {item.id for item in recommended_pkg.line_items}
+    parsed: dict[str, int] = {}
+
+    for raw_key, raw_val in raw_quantities.items():
+        if not isinstance(raw_key, str) or raw_key not in allowed_ids:
+            raise ValueError("Unknown deliverable item for the selected service.")
+
+        if isinstance(raw_val, bool) or raw_val is None:
+            raise ValueError("Enter whole numbers (0 or more) for deliverable quantities.")
+        if isinstance(raw_val, int):
+            qty = raw_val
+        elif isinstance(raw_val, str):
+            stripped = raw_val.strip()
+            if not re.fullmatch(r"\d+", stripped):
+                raise ValueError("Enter whole numbers (0 or more) for deliverable quantities.")
+            qty = int(stripped)
+        else:
+            raise ValueError("Enter whole numbers (0 or more) for deliverable quantities.")
+
+        if qty < 0 or qty > _MAX_QTY_PER_ITEM:
+            raise ValueError(
+                f"Quantities must be whole numbers between 0 and {_MAX_QTY_PER_ITEM}."
+            )
+        parsed[raw_key] = qty
+
+    return parsed
+
+
 def validate_proposal_input(
     client_name: Any,
     service_id: Any,
     budget_inr: Any,
     pricing_mode: Any = "standard",
-) -> tuple[str, ServiceDefinition, int, str]:
+    objective: Any = None,
+    timeline_text: Any = None,
+    valid_until: Any = None,
+) -> tuple[
+    str,
+    ServiceDefinition,
+    int,
+    str,
+    str,
+    tuple[TimelineStep, ...],
+    date,
+]:
     """Validate and normalize proposal inputs, collecting all field errors."""
     errors: dict[str, str] = {}
 
@@ -292,10 +441,36 @@ def validate_proposal_input(
     except ValueError as exc:
         errors["pricingMode"] = str(exc)
 
+    resolved_objective = ""
+    try:
+        resolved_objective = parse_objective(objective, service)
+    except ValueError as exc:
+        errors["objective"] = str(exc)
+
+    resolved_timeline: tuple[TimelineStep, ...] = ()
+    try:
+        resolved_timeline = parse_timeline(timeline_text, service)
+    except ValueError as exc:
+        errors["timelineText"] = str(exc)
+
+    resolved_valid_until = default_valid_until_date()
+    try:
+        resolved_valid_until = parse_valid_until(valid_until)
+    except ValueError as exc:
+        errors["validUntil"] = str(exc)
+
     if errors or service is None:
         raise ProposalValidationError(errors)
 
-    return normalized_name, service, budget_paise, normalized_mode
+    return (
+        normalized_name,
+        service,
+        budget_paise,
+        normalized_mode,
+        resolved_objective,
+        resolved_timeline,
+        resolved_valid_until,
+    )
 
 
 def _price_tier(tier: PackageTier) -> PricedPackage:
@@ -306,6 +481,7 @@ def _price_tier(tier: PackageTier) -> PricedPackage:
             unit_singular=item.unit_singular,
             unit_plural=item.unit_plural,
             quantity=item.quantity,
+            recommended_quantity=item.quantity,
             unit_price_paise=item.unit_inr * 100,
             amount_paise=item.quantity * item.unit_inr * 100,
         )
@@ -313,6 +489,43 @@ def _price_tier(tier: PackageTier) -> PricedPackage:
     )
     total_paise = sum(item.amount_paise for item in priced_items)
     return PricedPackage(tier=tier, line_items=priced_items, total_paise=total_paise)
+
+
+def _apply_custom_quantities(
+    recommended_pkg: PricedPackage,
+    custom_quantities: Any,
+) -> tuple[tuple[PricedLineItem, ...], int, bool]:
+    try:
+        parsed_overrides = parse_custom_quantities(custom_quantities, recommended_pkg)
+    except ValueError as exc:
+        raise ProposalValidationError({"customQuantities": str(exc)}, message=str(exc)) from exc
+
+    if not parsed_overrides:
+        return recommended_pkg.line_items, recommended_pkg.total_paise, False
+
+    items: list[PricedLineItem] = []
+    for base in recommended_pkg.line_items:
+        qty = parsed_overrides.get(base.id, base.recommended_quantity)
+        items.append(
+            PricedLineItem(
+                id=base.id,
+                label=base.label,
+                unit_singular=base.unit_singular,
+                unit_plural=base.unit_plural,
+                quantity=qty,
+                recommended_quantity=base.recommended_quantity,
+                unit_price_paise=base.unit_price_paise,
+                amount_paise=qty * base.unit_price_paise,
+            )
+        )
+
+    if sum(item.quantity for item in items) <= 0:
+        msg = "Keep at least one deliverable with a quantity of 1 or more."
+        raise ProposalValidationError({"customQuantities": msg}, message=msg)
+
+    is_customized = any(item.quantity != item.recommended_quantity for item in items)
+    total_paise = sum(item.amount_paise for item in items)
+    return tuple(items), total_paise, is_customized
 
 
 def _join_phrases(phrases: list[str]) -> str:
@@ -326,12 +539,14 @@ def _join_phrases(phrases: list[str]) -> str:
 
 
 def _compute_reductions(
-    standard_pkg: PricedPackage, selected_pkg: PricedPackage
+    standard_pkg: PricedPackage,
+    effective_items: tuple[PricedLineItem, ...],
+    tier_id: str,
 ) -> tuple[tuple[TierReduction, ...], str | None]:
-    if selected_pkg.tier.id == standard_pkg.tier.id:
+    if tier_id == standard_pkg.tier.id:
         return (), None
 
-    selected_qty_by_id = {item.id: item.quantity for item in selected_pkg.line_items}
+    selected_qty_by_id = {item.id: item.quantity for item in effective_items}
     reductions: list[TierReduction] = []
 
     for std_item in standard_pkg.line_items:
@@ -357,18 +572,47 @@ def _compute_reductions(
     return tuple(reductions), summary
 
 
+def _build_next_steps(
+    valid_until: date,
+    timeline: tuple[TimelineStep, ...],
+    tier_name: str | None,
+) -> tuple[str, ...]:
+    first_milestone = timeline[0].when if timeline else "Week 1"
+    package_phrase = f"the {tier_name} package scope" if tier_name else "the proposal scope"
+    return (
+        f"Review {package_phrase}, deliverables, and pricing above.",
+        f"Confirm written approval on or before {format_date_display(valid_until)}.",
+        f"Share brand assets and key contacts to kick off {first_milestone}.",
+    )
+
+
 def build_proposal_quote(
     client_name: Any,
     service_id: Any,
     budget_inr: Any,
     pricing_mode: Any = "standard",
+    custom_quantities: Any = None,
+    objective: Any = None,
+    timeline_text: Any = None,
+    valid_until: Any = None,
 ) -> ProposalQuote:
     """Single server-side package selection & quote calculation for preview and PDF."""
-    normalized_name, service, budget_paise, normalized_mode = validate_proposal_input(
+    (
+        normalized_name,
+        service,
+        budget_paise,
+        normalized_mode,
+        resolved_objective,
+        resolved_timeline,
+        resolved_valid_until,
+    ) = validate_proposal_input(
         client_name=client_name,
         service_id=service_id,
         budget_inr=budget_inr,
         pricing_mode=pricing_mode,
+        objective=objective,
+        timeline_text=timeline_text,
+        valid_until=valid_until,
     )
 
     priced_packages = [_price_tier(tier) for tier in service.tiers]
@@ -379,7 +623,9 @@ def build_proposal_quote(
 
     if normalized_mode == "standard":
         selected_pkg = standard_pkg
-        total_paise = selected_pkg.total_paise
+        effective_items, total_paise, is_customized = _apply_custom_quantities(
+            selected_pkg, custom_quantities
+        )
         over_budget_paise = max(0, total_paise - budget_paise)
         budget_remaining_paise = max(0, budget_paise - total_paise)
         return ProposalQuote(
@@ -388,8 +634,15 @@ def build_proposal_quote(
             pricing_mode=normalized_mode,
             is_sample=is_sample,
             has_eligible_package=True,
+            is_customized=is_customized,
             selected_tier=selected_pkg.tier,
-            line_items=selected_pkg.line_items,
+            objective=resolved_objective,
+            timeline=resolved_timeline,
+            valid_until=resolved_valid_until,
+            next_steps=_build_next_steps(
+                resolved_valid_until, resolved_timeline, selected_pkg.tier.name
+            ),
+            line_items=effective_items,
             budget_paise=budget_paise,
             total_paise=total_paise,
             over_budget_paise=over_budget_paise,
@@ -401,7 +654,7 @@ def build_proposal_quote(
             reduction_summary=None,
         )
 
-    # Fit to budget: pick highest-priced curated tier whose total fits within budget.
+    # Fit to budget: pick highest-priced curated tier whose base total fits within budget.
     eligible = [pkg for pkg in priced_packages if pkg.total_paise <= budget_paise]
     if not eligible:
         shortfall_paise = minimum_pkg.total_paise - budget_paise
@@ -411,7 +664,12 @@ def build_proposal_quote(
             pricing_mode=normalized_mode,
             is_sample=is_sample,
             has_eligible_package=False,
+            is_customized=False,
             selected_tier=None,
+            objective=resolved_objective,
+            timeline=resolved_timeline,
+            valid_until=resolved_valid_until,
+            next_steps=_build_next_steps(resolved_valid_until, resolved_timeline, None),
             line_items=(),
             budget_paise=budget_paise,
             total_paise=0,
@@ -425,9 +683,17 @@ def build_proposal_quote(
         )
 
     selected_pkg = max(eligible, key=lambda pkg: pkg.total_paise)
-    total_paise = selected_pkg.total_paise
-    budget_remaining_paise = budget_paise - total_paise
-    reductions, reduction_summary = _compute_reductions(standard_pkg, selected_pkg)
+    effective_items, total_paise, is_customized = _apply_custom_quantities(
+        selected_pkg, custom_quantities
+    )
+    # Keep selected_tier locked to the recommended package even if user customizes over budget!
+    over_budget_paise = max(0, total_paise - budget_paise)
+    budget_remaining_paise = max(0, budget_paise - total_paise)
+    reductions, reduction_summary = (
+        ((), None)
+        if is_customized
+        else _compute_reductions(standard_pkg, effective_items, selected_pkg.tier.id)
+    )
 
     return ProposalQuote(
         client_name=normalized_name,
@@ -435,11 +701,18 @@ def build_proposal_quote(
         pricing_mode=normalized_mode,
         is_sample=is_sample,
         has_eligible_package=True,
+        is_customized=is_customized,
         selected_tier=selected_pkg.tier,
-        line_items=selected_pkg.line_items,
+        objective=resolved_objective,
+        timeline=resolved_timeline,
+        valid_until=resolved_valid_until,
+        next_steps=_build_next_steps(
+            resolved_valid_until, resolved_timeline, selected_pkg.tier.name
+        ),
+        line_items=effective_items,
         budget_paise=budget_paise,
         total_paise=total_paise,
-        over_budget_paise=0,
+        over_budget_paise=over_budget_paise,
         budget_remaining_paise=budget_remaining_paise,
         minimum_tier=minimum_pkg.tier,
         minimum_package_paise=minimum_pkg.total_paise,

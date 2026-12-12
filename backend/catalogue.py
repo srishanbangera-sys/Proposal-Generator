@@ -1,9 +1,8 @@
 """Local service, demo rate, and curated package catalogue for Auraa Proposal Generator.
 
 NOTE: All rates and package tiers below are demo data for proposal previews
-and PDF exports. Unit rates are fixed at ₹1,000/post and ₹1,500/reel and
-converted to integer paise during quote calculation so preview and PDF
-endpoints stay deterministic.
+and PDF exports. Rates are defined in integer rupees and converted to integer
+paise during quote calculation so preview and PDF endpoints stay deterministic.
 """
 
 from dataclasses import dataclass
@@ -38,6 +37,7 @@ class ServiceDefinition:
     id: str
     name: str
     duration_label: str
+    demo_rates_note: str
     objective: str
     deliverables: tuple[str, ...]
     timeline: tuple[TimelineStep, ...]
@@ -50,6 +50,8 @@ SAMPLE_CLIENT_NAMES = frozenset({"demo café", "demo cafe"})
 DEMO_UNIT_RATES_INR: dict[str, int] = {
     "post": 1000,
     "reel": 1500,
+    "section": 2000,
+    "revision_round": 1500,
 }
 
 VALID_PRICING_MODES = frozenset({"standard", "fit_to_budget"})
@@ -77,18 +79,41 @@ def _make_reel_item(quantity: int) -> RateItem:
     )
 
 
+def _make_section_item(quantity: int) -> RateItem:
+    return RateItem(
+        id="section",
+        label="Landing page sections",
+        unit_singular="section",
+        unit_plural="sections",
+        quantity=quantity,
+        unit_inr=DEMO_UNIT_RATES_INR["section"],
+    )
+
+
+def _make_revision_item(quantity: int) -> RateItem:
+    return RateItem(
+        id="revision_round",
+        label="Design & copy revision rounds",
+        unit_singular="revision round",
+        unit_plural="revision rounds",
+        quantity=quantity,
+        unit_inr=DEMO_UNIT_RATES_INR["revision_round"],
+    )
+
+
 SERVICES: dict[str, ServiceDefinition] = {
     "social-media-management": ServiceDefinition(
         id="social-media-management",
         name="Social Media Management",
         duration_label="one month",
+        demo_rates_note="Demo unit rates: ₹1,000/post and ₹1,500/reel.",
         objective=(
             "Build a consistent, recognisable presence on social media that brings "
             "new customers through the door and keeps regulars engaged."
         ),
         deliverables=(
             "Content calendar planned around the client's offers and events",
-            "Design and publishing of the posts and reels in the selected package",
+            "Design and publishing of the posts and reels in the selected scope",
             "Captions, hashtags and posting schedule",
             "Replies to comments and messages during business hours",
             "End-of-month performance summary",
@@ -121,6 +146,50 @@ SERVICES: dict[str, ServiceDefinition] = {
                 name="Standard",
                 summary="Full monthly campaign cadence with maximum post and reel output.",
                 line_items=(_make_post_item(8), _make_reel_item(4)),
+            ),
+        ),
+    ),
+    "website-landing-page": ServiceDefinition(
+        id="website-landing-page",
+        name="Website Landing Page",
+        duration_label="two weeks",
+        demo_rates_note="Demo unit rates: ₹2,000/section and ₹1,500/revision round.",
+        objective=(
+            "Launch a fast, mobile-ready landing page that explains your core offer "
+            "clearly and converts visitors into enquiries."
+        ),
+        deliverables=(
+            "Page structure and wireframe tailored to your primary offer",
+            "Custom visual design, responsive build, and sections listed below",
+            "Clear headline, offer copy, and enquiry call-to-action blocks",
+            "On-page metadata, mobile responsiveness check, and launch handoff",
+        ),
+        timeline=(
+            TimelineStep(when="Week 1", what="Discovery, messaging outline and page wireframe"),
+            TimelineStep(
+                when="Week 2",
+                what="Visual design, responsive build, revisions and launch handoff",
+            ),
+        ),
+        standard_tier_id="standard",
+        tiers=(
+            PackageTier(
+                id="starter",
+                name="Starter",
+                summary="Compact one-offer landing page to get live quickly.",
+                line_items=(_make_section_item(3), _make_revision_item(1)),
+            ),
+            PackageTier(
+                id="growth",
+                name="Growth",
+                summary="Conversion-focused multi-section page with social proof and FAQ.",
+                line_items=(_make_section_item(5), _make_revision_item(2)),
+            ),
+            PackageTier(
+                id="standard",
+                name="Standard",
+                summary="Full flagship landing page with detailed storytelling and extra polish.",
+                line_items=(_make_section_item(7), _make_revision_item(3)),
             ),
         ),
     ),

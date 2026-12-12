@@ -6,9 +6,12 @@ End-to-end local web app for generating client-ready agency proposals and downlo
 
 - **Frontend (`src/source/app.jsx`, `src/source/app.css`)**: React + plain CSS interface using relative `/api` requests.
 - **Backend (`backend/`)**: FastAPI service with a single demo package & rate catalogue (`backend/catalogue.py`), integer-paise pricing & package selection (`backend/quotes.py`), and an A4 ReportLab PDF renderer (`backend/pdf.py`) bundling licensed SIL OFL 1.1 Noto Unicode fonts (`backend/fonts/`) so `₹` and accented characters (`Café`) render cleanly.
-- **Package Modes (demo rates: ₹1,000/post, ₹1,500/reel)**:
-  - **Standard package** (default): always quotes Standard (`8 posts + 4 reels = ₹14,000`) and reports any over-budget amount or remaining budget in the preview.
-  - **Fit to budget**: picks the highest-priced curated tier within budget (`Starter` 4 posts + 2 reels = `₹7,000`, `Growth` 6 posts + 2 reels = `₹9,000`, `Standard` 8 posts + 4 reels = `₹14,000`), shows reductions vs. Standard in the preview, or reports the `₹7,000` minimum and shortfall without creating a quote/PDF when under `₹7,000`.
+- **Sample Services & Demo Rates (`backend/catalogue.py`)**:
+  - **Social Media Management** (`one month`; demo rates: `₹1,000`/post, `₹1,500`/reel): `Starter` (4 posts + 2 reels = `₹7,000`), `Growth` (6 posts + 2 reels = `₹9,000`), `Standard` (8 posts + 4 reels = `₹14,000`).
+  - **Website Landing Page** (`two weeks`; demo rates: `₹2,000`/section, `₹1,500`/revision round): `Starter` (3 sections + 1 revision round = `₹7,500`), `Growth` (5 sections + 2 revision rounds = `₹13,000`), `Standard` (7 sections + 3 revision rounds = `₹18,500`).
+- **Package Modes & Editable Scope/Details**:
+  - **Standard package** (default) quotes the service's Standard tier; **Fit to budget** selects the highest curated tier within budget (or reports the minimum tier and shortfall when none fits).
+  - After generating a recommendation, whole-number deliverable quantities can be adjusted inline (recalculated on the server with fixed unit rates and resettable via **Reset to suggested package**). Client objective, delivery timeline, quote validity date, and **Next steps** carry cleanly into both preview and A4 PDF. Switching services clears service-specific edits.
 - **Endpoints**:
   - `GET /api/health` — service health check
   - `GET /api/services` — available service options from the catalogue
