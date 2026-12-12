@@ -9,8 +9,9 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: #f6f7fd;
-  color: #1d2433;
+  color-scheme: dark;
+  background-color: #0f1221;
+  color: #eef1ff;
   -webkit-font-smoothing: antialiased;
 }
 
