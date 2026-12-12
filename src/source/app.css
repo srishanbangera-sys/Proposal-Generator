@@ -1,0 +1,577 @@
+.auraa-app {
+  --ink: #1d2433;
+  --muted: #556074;
+  --line: #d5dae4;
+  --bg: #eef1f6;
+  --paper: #ffffff;
+  --surface-subtle: #f7f9fc;
+  --accent: #2d488f;
+  --accent-hover: #223873;
+  --accent-ink: #ffffff;
+  --err: #b3261e;
+  --err-bg: #fdf2f1;
+  --warn-bg: #fdf0e1;
+  --warn-line: #c76a00;
+  --warn-ink: #6b3800;
+  --ok-bg: #e8f3ec;
+  --ok-line: #2a7f49;
+  --ok-ink: #1b5e34;
+  --focus: #f2b705;
+
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 24px 16px 56px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.auraa-app *,
+.auraa-app *::before,
+.auraa-app *::after {
+  box-sizing: border-box;
+}
+
+.auraa-app h1,
+.auraa-app h2,
+.auraa-app h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.auraa-app h1 {
+  font-size: 1.65rem;
+}
+
+.auraa-app h2 {
+  font-size: 1.25rem;
+}
+
+.auraa-app h3 {
+  font-size: 1.05rem;
+  margin: 24px 0 10px;
+}
+
+.auraa-app p {
+  margin: 0 0 8px;
+}
+
+.auraa-app .aa-header,
+.auraa-app .aa-grid {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.auraa-app .aa-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.auraa-app .aa-sub,
+.auraa-app .aa-muted {
+  color: var(--muted);
+  margin: 0;
+}
+
+.auraa-app .aa-wordmark {
+  flex: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 108px;
+  padding: 8px 14px;
+  border: 1.5px dashed var(--muted);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--ink);
+}
+
+.auraa-app .aa-wordmark-name {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.1;
+}
+
+.auraa-app .aa-wordmark-tag {
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.auraa-app .aa-grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.auraa-app .aa-panel,
+.auraa-app .aa-preview-col {
+  min-width: 0;
+}
+
+@media (min-width: 880px) {
+  .auraa-app {
+    padding: 32px 24px 64px;
+  }
+
+  .auraa-app .aa-grid {
+    grid-template-columns: minmax(320px, 360px) minmax(0, 1fr);
+  }
+
+  .auraa-app .aa-panel {
+    position: sticky;
+    top: 24px;
+  }
+}
+
+.auraa-app .aa-panel,
+.auraa-app .aa-doc,
+.auraa-app .aa-empty {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(29, 36, 51, 0.05);
+}
+
+@media (max-width: 520px) {
+  .auraa-app .aa-panel,
+  .auraa-app .aa-doc,
+  .auraa-app .aa-empty {
+    padding: 18px;
+  }
+}
+
+.auraa-app .aa-panel-lead {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin-top: 4px;
+}
+
+.auraa-app .aa-empty {
+  border-style: dashed;
+  border-width: 1.5px;
+  text-align: center;
+  padding: 48px 24px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.auraa-app .aa-empty-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.auraa-app .aa-field {
+  margin-top: 18px;
+}
+
+.auraa-app .aa-mode-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 18px 0 0;
+}
+
+.auraa-app .aa-legend {
+  padding: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: 8px;
+}
+
+.auraa-app .aa-mode-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+@media (max-width: 420px) {
+  .auraa-app .aa-mode-group {
+    grid-template-columns: 1fr;
+  }
+}
+
+.auraa-app .aa-mode-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #98a1b3;
+  border-radius: 8px;
+  background: #ffffff;
+  cursor: pointer;
+  font-weight: 400;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.auraa-app .aa-mode-option:hover {
+  border-color: #667085;
+}
+
+.auraa-app .aa-mode-option.is-selected {
+  border-color: var(--accent);
+  border-width: 2px;
+  padding: 9px 11px;
+  background: #f2f5fc;
+}
+
+.auraa-app .aa-mode-option input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+}
+
+.auraa-app .aa-mode-option:has(input[type="radio"]:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.auraa-app .aa-mode-title {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.auraa-app .aa-mode-hint {
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.auraa-app label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: 6px;
+}
+
+.auraa-app input,
+.auraa-app select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: #ffffff;
+  border: 1px solid #98a1b3;
+  border-radius: 8px;
+  transition: border-color 0.15s ease;
+}
+
+.auraa-app input:hover,
+.auraa-app select:hover {
+  border-color: #667085;
+}
+
+.auraa-app input[aria-invalid="true"],
+.auraa-app select[aria-invalid="true"] {
+  border-color: var(--err);
+  border-width: 2px;
+  background: var(--err-bg);
+}
+
+.auraa-app .aa-money {
+  position: relative;
+}
+
+.auraa-app .aa-money span {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.auraa-app .aa-money input {
+  padding-left: 28px;
+}
+
+.auraa-app .aa-error {
+  color: var(--err);
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.auraa-app .aa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.auraa-app .aa-btn {
+  min-height: 44px;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 2px solid var(--accent);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.auraa-app .aa-btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.auraa-app .aa-btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.auraa-app .aa-btn-ghost {
+  background: transparent;
+  color: var(--accent);
+}
+
+.auraa-app .aa-btn-ghost:hover:not(:disabled) {
+  background: rgba(45, 72, 143, 0.08);
+}
+
+.auraa-app .aa-btn-secondary {
+  background: #1d2433;
+  border-color: #1d2433;
+  color: #ffffff;
+}
+
+.auraa-app .aa-btn-secondary:hover:not(:disabled) {
+  background: #111622;
+  border-color: #111622;
+}
+
+.auraa-app .aa-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.auraa-app .aa-hint {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.auraa-app .aa-banner-error {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--err-bg);
+  color: var(--err);
+  border-left: 4px solid var(--err);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.auraa-app .aa-sample-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  color: var(--warn-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.auraa-app input:focus-visible,
+.auraa-app select:focus-visible,
+.auraa-app .aa-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.auraa-app .aa-doc-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.auraa-app .aa-doc-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.auraa-app .aa-doc-title {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.auraa-app .aa-doc-title p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.auraa-app .aa-meta {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin: 18px 0 0;
+  padding: 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.auraa-app .aa-meta > div {
+  min-width: 0;
+}
+
+.auraa-app .aa-meta dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.auraa-app .aa-meta dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.auraa-app .aa-scope-list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.auraa-app .aa-scope-list li + li {
+  margin-top: 6px;
+}
+
+.auraa-app .aa-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.auraa-app .aa-timeline li {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.auraa-app .aa-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.auraa-app table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 380px;
+}
+
+.auraa-app thead th {
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.auraa-app th,
+.auraa-app td {
+  padding: 11px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.auraa-app .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.auraa-app tfoot th,
+.auraa-app tfoot td {
+  font-weight: 700;
+  border-bottom: 0;
+  border-top: 2px solid var(--ink);
+  background: var(--surface-subtle);
+}
+
+.auraa-app .aa-warn,
+.auraa-app .aa-ok {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+.auraa-app .aa-warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border-left: 4px solid var(--warn-line);
+}
+
+.auraa-app .aa-ok {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  border-left: 4px solid var(--ok-line);
+}
+
+.auraa-app .aa-tier-summary {
+  margin: 16px 0 0;
+  color: var(--ink);
+  font-size: 0.94rem;
+}
+
+.auraa-app .aa-tier-note {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f2f5fc;
+  border-left: 4px solid var(--accent);
+  color: var(--ink);
+  font-size: 0.92rem;
+}
+
+.auraa-app .aa-demo-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.auraa-app .aa-ineligible-lead {
+  font-size: 1rem;
+  margin-bottom: 6px;
+}
+
+.auraa-app .aa-ineligible-detail {
+  margin: 0;
+}
+
