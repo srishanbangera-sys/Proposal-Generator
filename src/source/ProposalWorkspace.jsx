@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { apiJson } from "./api.js";
+import { SparkleDocIcon } from "./Icons.jsx";
 
 export const PRICING_MODES = [
   {
@@ -711,7 +712,10 @@ export default function ProposalWorkspace({
 
       <section className="aa-preview-col" aria-live="polite" ref={previewRef}>
         {isGeneratingPreview ? (
-          <div className="aa-empty" role="status">
+          <div className="aa-empty aa-empty-loading" role="status">
+            <div className="aa-empty-icon-wrap aa-pulse" aria-hidden="true">
+              <SparkleDocIcon />
+            </div>
             <p className="aa-empty-title">Generating proposal estimate…</p>
             <p className="aa-muted">
               Calculating package selection and server-side unit rates.
@@ -719,6 +723,9 @@ export default function ProposalWorkspace({
           </div>
         ) : !preview ? (
           <div className="aa-empty">
+            <div className="aa-empty-icon-wrap" aria-hidden="true">
+              <SparkleDocIcon />
+            </div>
             <p className="aa-empty-title">No proposal preview yet</p>
             <p className="aa-muted">
               Fill in the proposal details and select{" "}

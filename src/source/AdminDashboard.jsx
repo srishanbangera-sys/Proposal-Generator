@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { apiJson, downloadProtectedPdf } from "./api.js";
+import { DownloadIcon } from "./Icons.jsx";
 import ProposalWorkspace from "./ProposalWorkspace.jsx";
+import StatusProgress from "./StatusProgress.jsx";
 
 const STATUS_LABELS = {
   draft: "Draft",
@@ -480,26 +482,30 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
 
           {selectedDetail ? (
             <div className="aa-review-detail">
-              <div className="aa-review-banner">
-                <div>
-                  <strong>{selectedDetail.clientName}</strong>
-                  <span className="aa-muted">
-                    {" "}
-                    — {STATUS_LABELS[selectedDetail.status]}
-                    {selectedDetail.approvedByName
-                      ? ` (Approved by ${selectedDetail.approvedByName})`
-                      : ""}
-                  </span>
+              <div className="aa-review-banner-wrap">
+                <StatusProgress status={selectedDetail.status} />
+                <div className="aa-review-banner">
+                  <div>
+                    <strong>{selectedDetail.clientName}</strong>
+                    <span className="aa-muted">
+                      {" "}
+                      — {STATUS_LABELS[selectedDetail.status]}
+                      {selectedDetail.approvedByName
+                        ? ` (Approved by ${selectedDetail.approvedByName})`
+                        : ""}
+                    </span>
+                  </div>
+                  {selectedDetail.canDownloadPdf && (
+                    <button
+                      type="button"
+                      className="aa-btn aa-btn-secondary"
+                      onClick={handleDownloadApprovedPdf}
+                    >
+                      <DownloadIcon />
+                      Download approved PDF
+                    </button>
+                  )}
                 </div>
-                {selectedDetail.canDownloadPdf && (
-                  <button
-                    type="button"
-                    className="aa-btn aa-btn-secondary"
-                    onClick={handleDownloadApprovedPdf}
-                  >
-                    Download approved PDF
-                  </button>
-                )}
               </div>
 
               <ProposalWorkspace
@@ -513,9 +519,12 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
                   <div className="aa-subsection">
                     <h3 className="aa-subsection-title">Admin review notes</h3>
                     <div className="aa-field">
-                      <label htmlFor="aa-client-feedback">
-                        Client feedback (visible to client)
-                      </label>
+                      <div className="aa-label-badge-row">
+                        <label htmlFor="aa-client-feedback">
+                          Client feedback (visible to client)
+                        </label>
+                        <span className="aa-vis-tag aa-vis-client">Shown to client</span>
+                      </div>
                       <textarea
                         id="aa-client-feedback"
                         rows={2}
@@ -526,9 +535,12 @@ export default function AdminDashboard({ isProduction, onCatalogueChanged }) {
                       />
                     </div>
                     <div className="aa-field">
-                      <label htmlFor="aa-internal-notes">
-                        Internal agency notes (never shown to client or PDF)
-                      </label>
+                      <div className="aa-label-badge-row">
+                        <label htmlFor="aa-internal-notes">
+                          Internal agency notes (never shown to client or PDF)
+                        </label>
+                        <span className="aa-vis-tag aa-vis-private">Agency only</span>
+                      </div>
                       <textarea
                         id="aa-internal-notes"
                         rows={2}

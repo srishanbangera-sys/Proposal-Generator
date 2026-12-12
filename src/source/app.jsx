@@ -6,7 +6,17 @@ import ProposalWorkspace, {
   Wordmark,
   validateProposalInputs,
 } from "./ProposalWorkspace.jsx";
+import StatusProgress from "./StatusProgress.jsx";
+import { ArrowRightIcon, DownloadIcon, EyeIcon } from "./Icons.jsx";
+import { useScrollMetrics, useScrollReveal } from "./motion.js";
 import { apiJson, downloadProtectedPdf } from "./api.js";
+
+function userInitials(fullName, email) {
+  const source = (fullName || email || "U").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return source.slice(0, 2).toUpperCase();
+}
 
 const STATUS_LABELS = {
   draft: "Draft",
@@ -20,9 +30,10 @@ function normalizePath(pathname) {
   return pathname.replace(/\/+$/, "") || "/";
 }
 
-function LoginPage({ onLoggedIn, notice }) {
+function LoginPage({ onLoggedIn, onBackToLanding, notice }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [entry, setEntry] = useState("Customer");
@@ -73,9 +84,28 @@ function LoginPage({ onLoggedIn, notice }) {
   };
 
   return (
-    <div className="auraa-app">
-      <header className="aa-header aa-masthead"><Wordmark /><span>Proposal studio</span></header>
-      <main className="aa-login-layout">
+    <div className="auraa-app aa-auth-page">
+      <header className="aa-header aa-masthead">
+        <button
+          type="button"
+          className="aa-brand-home-btn"
+          onClick={onBackToLanding}
+          aria-label="Back to Auraa Media overview"
+        >
+          <Wordmark />
+        </button>
+        <div className="aa-masthead-right">
+          <span>Proposal studio</span>
+          <button
+            type="button"
+            className="aa-btn aa-btn-ghost aa-btn-sm"
+            onClick={onBackToLanding}
+          >
+            Overview
+          </button>
+        </div>
+      </header>
+      <main className="aa-login-layout aa-enter-up">
         <section className="aa-cover">
           <div className="aa-cover-art" aria-hidden="true"><i /><i /><i /></div>
           <h1>Your proposal<br /><em>workspace.</em></h1>
@@ -108,24 +138,35 @@ function LoginPage({ onLoggedIn, notice }) {
 
             <div className="aa-field">
               <label htmlFor="aa-login-password">Password</label>
-              <input
-                id="aa-login-password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+              <div className="aa-password-wrap">
+                <input
+                  id="aa-login-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="aa-password-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  <EyeIcon off={showPassword} />
+                </button>
+              </div>
             </div>
 
             <div className="aa-actions">
               <button
                 type="submit"
-                className="aa-btn aa-btn-primary"
+                className="aa-btn aa-btn-primary aa-btn-pill"
                 disabled={submitting}
               >
                 {submitting ? "Signing in..." : "Sign in"}
+                <ArrowRightIcon className="aa-btn-arrow" />
               </button>
             </div>
 
@@ -456,9 +497,13 @@ function ClientDashboard({ user, services }) {
     ? selectedProposal
     : { id: `new-${draftNonce}`, clientName: user.businessName || "" };
 
+  const inReviewCount = proposals.filter((p) => p.status === "in_review").length;
+  const changesCount = proposals.filter((p) => p.status === "changes_requested").length;
+  const approvedCount = proposals.filter((p) => p.status === "approved").length;
+
   return (
     <div className="aa-portal-section">
-      <section className="aa-panel aa-client-proposals-bar" aria-label="My proposals">
+      <section className="aa-panel aa-client-proposals-bar" data-reveal="up" aria-label="My proposals">
         <div className="aa-bar-header">
           <div>
             <h2>My proposals</h2>
@@ -476,6 +521,27 @@ function ClientDashboard({ user, services }) {
             + New proposal
           </button>
         </div>
+
+        {!loadingList && !listError && proposals.length > 0 && (
+          <div className="aa-kpi-strip" aria-label="Proposal counts">
+            <div className="aa-kpi-item">
+              <span>Total</span>
+              <strong>{proposals.length}</strong>
+            </div>
+            <div className="aa-kpi-item">
+              <span>In review</span>
+              <strong>{inReviewCount}</strong>
+            </div>
+            <div className="aa-kpi-item">
+              <span>Changes requested</span>
+              <strong>{changesCount}</strong>
+            </div>
+            <div className="aa-kpi-item">
+              <span>Approved PDFs</span>
+              <strong>{approvedCount}</strong>
+            </div>
+          </div>
+        )}
 
         {loadingList ? <p role="status">Loading your proposals…</p> :
           listError ? <p className="aa-banner-error" role="alert">{listError} <button type="button" onClick={() => loadProposals()}>Retry</button></p> :
@@ -512,35 +578,39 @@ function ClientDashboard({ user, services }) {
         )}
 
         {selectedProposal && (
-          <div className="aa-selected-status-bar">
-            <div className="aa-status-summary">
-              <span className={`aa-status aa-status-${selectedProposal.status}`}>
-                {STATUS_LABELS[selectedProposal.status] || selectedProposal.status}
-              </span>
-              <span className="aa-muted">
-                {selectedProposal.status === "approved"
-                  ? `Approved by ${selectedProposal.approvedByName || "Auraa"}`
-                  : selectedProposal.status === "in_review"
-                  ? "Locked while awaiting admin review."
-                  : selectedProposal.status === "changes_requested"
-                  ? "Changes requested — update your brief and resubmit."
-                  : "Unapproved draft estimate."}
-              </span>
-            </div>
+          <div className="aa-selected-status-wrap">
+            <StatusProgress status={selectedProposal.status} />
+            <div className="aa-selected-status-bar">
+              <div className="aa-status-summary">
+                <span className={`aa-status aa-status-${selectedProposal.status}`}>
+                  {STATUS_LABELS[selectedProposal.status] || selectedProposal.status}
+                </span>
+                <span className="aa-muted">
+                  {selectedProposal.status === "approved"
+                    ? `Approved by ${selectedProposal.approvedByName || "Auraa"}`
+                    : selectedProposal.status === "in_review"
+                    ? "Locked while awaiting admin review."
+                    : selectedProposal.status === "changes_requested"
+                    ? "Changes requested — update your brief and resubmit."
+                    : "Unapproved draft estimate."}
+                </span>
+              </div>
 
-            <button
-              type="button"
-              className="aa-btn aa-btn-secondary"
-              disabled={!selectedProposal.canDownloadPdf || downloadingPdf}
-              onClick={handleDownloadPdf}
-              title={
-                selectedProposal.canDownloadPdf
-                  ? "Download official approved A4 PDF"
-                  : "Available only after admin approval"
-              }
-            >
-              {downloadingPdf ? "Downloading PDF..." : "Download official PDF"}
-            </button>
+              <button
+                type="button"
+                className="aa-btn aa-btn-secondary"
+                disabled={!selectedProposal.canDownloadPdf || downloadingPdf}
+                onClick={handleDownloadPdf}
+                title={
+                  selectedProposal.canDownloadPdf
+                    ? "Download official approved A4 PDF"
+                    : "Available only after admin approval"
+                }
+              >
+                <DownloadIcon />
+                {downloadingPdf ? "Downloading PDF..." : "Download official PDF"}
+              </button>
+            </div>
           </div>
         )}
 
@@ -617,6 +687,7 @@ function ClientDashboard({ user, services }) {
 
 /* ---------- Portal Root ---------- */
 export default function App() {
+  const portalRootRef = useRef(null);
   const [path, setPath] = useState(() => normalizePath(window.location.pathname));
   const [user, setUser] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -625,6 +696,9 @@ export default function App() {
   const [portalError, setPortalError] = useState("");
   const [bootError, setBootError] = useState("");
   const [isProduction, setIsProduction] = useState(false);
+
+  const isPortalScrolled = useScrollMetrics(portalRootRef, Boolean(user));
+  useScrollReveal(portalRootRef, [user?.id, path, services.length]);
 
   const navigate = (nextPath) => {
     const clean = normalizePath(nextPath);
@@ -756,14 +830,23 @@ export default function App() {
   if (!user && path === "/") return <LandingPage onSignIn={() => navigate("/login")} />;
 
   if (!user || path === "/login") {
-    return <LoginPage onLoggedIn={handleLoggedIn} notice={sessionNotice} />;
+    return (
+      <LoginPage
+        onLoggedIn={handleLoggedIn}
+        onBackToLanding={() => navigate("/")}
+        notice={sessionNotice}
+      />
+    );
   }
 
   const isOnAdminRoute = path === "/admin";
 
   return (
-    <div className="auraa-app">
-      <header className="aa-header aa-portal-header">
+    <div ref={portalRootRef} className="auraa-app aa-portal-shell">
+      <div className="aa-scroll-track" aria-hidden="true">
+        <div className="aa-scroll-fill" />
+      </div>
+      <header className={`aa-header aa-portal-header${isPortalScrolled ? " is-scrolled" : ""}`}>
         <div className="aa-header-brand">
           <Wordmark />
           <div>
@@ -772,9 +855,14 @@ export default function App() {
                 ? "Agency review"
                 : "Proposal studio"}
             </h1>
-            <p className="aa-sub">
-              Signed in as <strong>{user.fullName}</strong> ({user.email}) •{" "}
-              <span className="aa-role-pill">{user.role}</span>
+            <p className="aa-sub aa-user-identity">
+              <span className="aa-user-avatar" aria-hidden="true">
+                {userInitials(user.fullName, user.email)}
+              </span>
+              <span>
+                Signed in as <strong>{user.fullName}</strong> ({user.email}) •{" "}
+                <span className="aa-role-pill">{user.role}</span>
+              </span>
             </p>
           </div>
         </div>
