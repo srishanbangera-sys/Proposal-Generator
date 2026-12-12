@@ -702,3 +702,375 @@
   margin-top: 6px;
 }
 
+/* ---------- Portal shell, auth, workflow, and admin extensions ---------- */
+.auraa-app .aa-portal-container,
+.auraa-app .aa-auth-wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+.auraa-app .aa-auth-card {
+  max-width: 460px;
+  margin: 24px auto;
+}
+
+.auraa-app .aa-portal-header {
+  justify-content: space-between;
+}
+
+.auraa-app .aa-header-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.auraa-app .aa-header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.auraa-app .aa-role-pill {
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.auraa-app .aa-portal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.auraa-app .aa-mt {
+  margin-top: 14px;
+}
+
+.auraa-app .aa-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.auraa-app .aa-tab {
+  min-height: 42px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.auraa-app .aa-tab.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.auraa-app .aa-tab:focus-visible,
+.auraa-app .aa-proposal-row:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.auraa-app .aa-bar-header,
+.auraa-app .aa-selected-status-bar,
+.auraa-app .aa-review-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.auraa-app .aa-selected-status-bar {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.auraa-app .aa-review-banner {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+}
+
+.auraa-app .aa-status-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.auraa-app .aa-status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.auraa-app .aa-status-draft {
+  background: var(--surface-subtle);
+}
+
+.auraa-app .aa-status-in_review {
+  background: #e9effc;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.auraa-app .aa-status-changes_requested {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+  color: var(--warn-ink);
+}
+
+.auraa-app .aa-status-approved {
+  background: var(--ok-bg);
+  border-color: var(--ok-line);
+  color: var(--ok-ink);
+}
+
+.auraa-app .aa-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.auraa-app .aa-estimate-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e9effc;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.auraa-app .aa-approved-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-line);
+  color: var(--ok-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.auraa-app .aa-proposal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auraa-app .aa-proposal-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.auraa-app .aa-proposal-row:hover {
+  border-color: #667085;
+}
+
+.auraa-app .aa-proposal-row.is-selected {
+  border-color: var(--accent);
+  border-width: 2px;
+  padding: 11px 13px;
+  background: #f2f5fc;
+}
+
+.auraa-app .aa-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.auraa-app .aa-row-sub {
+  color: var(--muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.auraa-app .aa-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.auraa-app .aa-row-total {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.auraa-app .aa-queue-layout,
+.auraa-app .aa-review-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.auraa-app .aa-queue-filters {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr;
+  align-items: end;
+  margin-bottom: 14px;
+}
+
+@media (min-width: 640px) {
+  .auraa-app .aa-queue-filters {
+    grid-template-columns: 1fr 200px auto;
+  }
+}
+
+.auraa-app .aa-btn-warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+  color: var(--warn-ink);
+}
+
+.auraa-app .aa-btn-warn:hover:not(:disabled) {
+  background: #fae2c7;
+}
+
+.auraa-app .aa-rate-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.auraa-app .aa-rate-input {
+  width: 150px;
+}
+
+.auraa-app .aa-tier-edit-box {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+
+.auraa-app .aa-tier-qty-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  margin-top: 8px;
+}
+
+.auraa-app .aa-tier-qty-item {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.auraa-app .aa-tier-qty-item span {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.auraa-app .aa-checkbox-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.auraa-app .aa-checkbox-row label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 500;
+}
+
+.auraa-app .aa-checkbox-row input[type="checkbox"] {
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.auraa-app .aa-invite-url {
+  margin: 6px 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.auraa-app .aa-demo-box {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.auraa-app .aa-demo-title {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.auraa-app .aa-demo-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auraa-app .aa-demo-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  font-weight: 600;
+}
+
+.auraa-app .aa-demo-btn code {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+

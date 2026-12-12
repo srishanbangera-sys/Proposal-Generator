@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 import math
 import re
@@ -169,7 +169,8 @@ class ProposalQuote:
             "demoRatesNote": self.service.demo_rates_note,
             "pricingMode": self.pricing_mode,
             "isSample": self.is_sample,
-            "isDemoRates": True,
+            "isDemoRates": self.service.is_demo,
+            "isEstimate": True,
             "hasEligiblePackage": self.has_eligible_package,
             "isCustomized": self.is_customized,
             "selectedTierId": self.selected_tier.id if self.selected_tier else None,
@@ -207,6 +208,44 @@ class ProposalQuote:
             "reductionSummary": self.reduction_summary,
         }
 
+    def to_approved_snapshot(
+        self,
+        *,
+        approved_by_name: str,
+        approved_at: datetime,
+    ) -> dict[str, Any]:
+        """Build an immutable client-facing quote snapshot (no internal budget or notes)."""
+        if not self.has_eligible_package or self.selected_tier is None:
+            raise ValueError("Cannot build an approved snapshot without an eligible package.")
+
+        return {
+            "clientName": self.client_name,
+            "serviceId": self.service.id,
+            "serviceName": self.service.name,
+            "durationLabel": self.service.duration_label,
+            "ratesNote": self.service.demo_rates_note,
+            "isDemoRates": self.service.is_demo,
+            "isSample": self.is_sample,
+            "pricingMode": self.pricing_mode,
+            "selectedTierId": self.selected_tier.id,
+            "selectedTierName": self.selected_tier.name,
+            "selectedTierSummary": self.selected_tier.summary,
+            "isCustomized": self.is_customized,
+            "objective": self.objective,
+            "deliverables": list(self.service.deliverables),
+            "timeline": [{"when": step.when, "what": step.what} for step in self.timeline],
+            "timelineText": format_timeline_text(self.timeline),
+            "validUntil": self.valid_until_iso,
+            "validUntilFormatted": self.valid_until_formatted,
+            "nextSteps": list(self.next_steps),
+            "lineItems": [item.to_dict() for item in self.line_items],
+            "totalPaise": self.total_paise,
+            "totalInr": self.total_inr,
+            "totalFormatted": format_paise_inr(self.total_paise),
+            "approvedAt": approved_at.isoformat(),
+            "approvedByName": approved_by_name,
+        }
+
 
 def default_valid_until_date(today: date | None = None) -> date:
     base = today if today is not None else date.today()
@@ -217,8 +256,14 @@ def format_date_display(value: date) -> str:
     return f"{value.day} {value.strftime('%b %Y')}"
 
 
-def format_timeline_text(steps: tuple[TimelineStep, ...]) -> str:
-    return "\n".join(f"{step.when}: {step.what}" for step in steps)
+def format_timeline_text(steps: tuple[TimelineStep, ...] | list[dict[str, str]]) -> str:
+    lines: list[str] = []
+    for step in steps:
+        if isinstance(step, dict):
+            lines.append(f"{step['when']}: {step['what']}")
+        else:
+            lines.append(f"{step.when}: {step.what}")
+    return "\n".join(lines)
 
 
 def paise_to_inr_number(paise: int) -> int | float:
@@ -342,6 +387,8 @@ def parse_timeline(
 def parse_valid_until(raw_date: Any) -> date:
     if raw_date is None:
         return default_valid_until_date()
+    if isinstance(raw_date, date) and not isinstance(raw_date, datetime):
+        return raw_date
     if not isinstance(raw_date, str) or not raw_date.strip():
         raise ValueError("Choose a quote validity date.")
     cleaned = raw_date.strip()
@@ -391,24 +438,18 @@ def parse_custom_quantities(
     return parsed
 
 
-def validate_proposal_input(
+def validate_proposal_fields(
+    *,
     client_name: Any,
-    service_id: Any,
+    service: ServiceDefinition | None,
     budget_inr: Any,
     pricing_mode: Any = "standard",
     objective: Any = None,
     timeline_text: Any = None,
     valid_until: Any = None,
-) -> tuple[
-    str,
-    ServiceDefinition,
-    int,
-    str,
-    str,
-    tuple[TimelineStep, ...],
-    date,
-]:
-    """Validate and normalize proposal inputs, collecting all field errors."""
+    missing_service_message: str = "Selected service is not available.",
+) -> tuple[str, ServiceDefinition, int, str, str, tuple[TimelineStep, ...], date]:
+    """Validate and normalize proposal inputs against a resolved ServiceDefinition."""
     errors: dict[str, str] = {}
 
     normalized_name = ""
@@ -421,13 +462,8 @@ def validate_proposal_input(
                 f"Client name must be {_MAX_CLIENT_NAME_LEN} characters or fewer."
             )
 
-    service: ServiceDefinition | None = None
-    if not isinstance(service_id, str) or not service_id.strip():
-        errors["serviceId"] = "Choose a service."
-    else:
-        service = SERVICES.get(service_id.strip())
-        if service is None:
-            errors["serviceId"] = "Selected service is not available."
+    if service is None:
+        errors["serviceId"] = missing_service_message
 
     budget_paise = 0
     try:
@@ -482,8 +518,8 @@ def _price_tier(tier: PackageTier) -> PricedPackage:
             unit_plural=item.unit_plural,
             quantity=item.quantity,
             recommended_quantity=item.quantity,
-            unit_price_paise=item.unit_inr * 100,
-            amount_paise=item.quantity * item.unit_inr * 100,
+            unit_price_paise=item.unit_paise,
+            amount_paise=item.quantity * item.unit_paise,
         )
         for item in tier.line_items
     )
@@ -586,40 +622,53 @@ def _build_next_steps(
     )
 
 
-def build_proposal_quote(
+def build_proposal_quote_for_service(
+    service: ServiceDefinition | None,
+    *,
     client_name: Any,
-    service_id: Any,
     budget_inr: Any,
     pricing_mode: Any = "standard",
     custom_quantities: Any = None,
     objective: Any = None,
     timeline_text: Any = None,
     valid_until: Any = None,
+    missing_service_message: str = "Selected service is not available.",
 ) -> ProposalQuote:
-    """Single server-side package selection & quote calculation for preview and PDF."""
+    """Single server-side package selection & quote calculation from a ServiceDefinition."""
     (
         normalized_name,
-        service,
+        resolved_service,
         budget_paise,
         normalized_mode,
         resolved_objective,
         resolved_timeline,
         resolved_valid_until,
-    ) = validate_proposal_input(
+    ) = validate_proposal_fields(
         client_name=client_name,
-        service_id=service_id,
+        service=service,
         budget_inr=budget_inr,
         pricing_mode=pricing_mode,
         objective=objective,
         timeline_text=timeline_text,
         valid_until=valid_until,
+        missing_service_message=missing_service_message,
     )
 
-    priced_packages = [_price_tier(tier) for tier in service.tiers]
+    priced_packages = [_price_tier(tier) for tier in resolved_service.tiers]
+    if not priced_packages:
+        raise ProposalValidationError(
+            {"serviceId": "Service has no configured package tiers."}
+        )
+
     packages_by_id = {pkg.tier.id: pkg for pkg in priced_packages}
-    standard_pkg = packages_by_id[service.standard_tier_id]
+    standard_pkg = packages_by_id.get(
+        resolved_service.standard_tier_id,
+        max(priced_packages, key=lambda pkg: pkg.total_paise),
+    )
     minimum_pkg = min(priced_packages, key=lambda pkg: pkg.total_paise)
-    is_sample = normalized_name.casefold() in SAMPLE_CLIENT_NAMES
+    is_sample = resolved_service.is_demo and (
+        normalized_name.casefold() in SAMPLE_CLIENT_NAMES
+    )
 
     if normalized_mode == "standard":
         selected_pkg = standard_pkg
@@ -630,7 +679,7 @@ def build_proposal_quote(
         budget_remaining_paise = max(0, budget_paise - total_paise)
         return ProposalQuote(
             client_name=normalized_name,
-            service=service,
+            service=resolved_service,
             pricing_mode=normalized_mode,
             is_sample=is_sample,
             has_eligible_package=True,
@@ -660,7 +709,7 @@ def build_proposal_quote(
         shortfall_paise = minimum_pkg.total_paise - budget_paise
         return ProposalQuote(
             client_name=normalized_name,
-            service=service,
+            service=resolved_service,
             pricing_mode=normalized_mode,
             is_sample=is_sample,
             has_eligible_package=False,
@@ -686,7 +735,6 @@ def build_proposal_quote(
     effective_items, total_paise, is_customized = _apply_custom_quantities(
         selected_pkg, custom_quantities
     )
-    # Keep selected_tier locked to the recommended package even if user customizes over budget!
     over_budget_paise = max(0, total_paise - budget_paise)
     budget_remaining_paise = max(0, budget_paise - total_paise)
     reductions, reduction_summary = (
@@ -697,7 +745,7 @@ def build_proposal_quote(
 
     return ProposalQuote(
         client_name=normalized_name,
-        service=service,
+        service=resolved_service,
         pricing_mode=normalized_mode,
         is_sample=is_sample,
         has_eligible_package=True,
@@ -719,6 +767,39 @@ def build_proposal_quote(
         shortfall_paise=0,
         reductions=reductions,
         reduction_summary=reduction_summary,
+    )
+
+
+def build_proposal_quote(
+    client_name: Any,
+    service_id: Any,
+    budget_inr: Any,
+    pricing_mode: Any = "standard",
+    custom_quantities: Any = None,
+    objective: Any = None,
+    timeline_text: Any = None,
+    valid_until: Any = None,
+    services_map: dict[str, ServiceDefinition] | None = None,
+) -> ProposalQuote:
+    """Resolve a service ID from a map (default DEMO_SERVICES) and compute quote."""
+    catalogue = services_map if services_map is not None else SERVICES
+    if not isinstance(service_id, str) or not service_id.strip():
+        service = None
+        msg = "Choose a service."
+    else:
+        service = catalogue.get(service_id.strip())
+        msg = "Selected service is not available."
+
+    return build_proposal_quote_for_service(
+        service,
+        client_name=client_name,
+        budget_inr=budget_inr,
+        pricing_mode=pricing_mode,
+        custom_quantities=custom_quantities,
+        objective=objective,
+        timeline_text=timeline_text,
+        valid_until=valid_until,
+        missing_service_message=msg,
     )
 
 

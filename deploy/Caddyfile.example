@@ -1,0 +1,16 @@
+# Example Caddy reverse proxy for single-origin HTTPS production deployment.
+# Replace portal.example.com with your real domain before going live.
+
+portal.example.com {
+	encode gzip zstd
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	reverse_proxy 127.0.0.1:8000
+}
+

@@ -1,8 +1,7 @@
-"""Local service, demo rate, and curated package catalogue for Auraa Proposal Generator.
+"""Service, rate, and curated package definitions + development-only demo data.
 
-NOTE: All rates and package tiers below are demo data for proposal previews
-and PDF exports. Rates are defined in integer rupees and converted to integer
-paise during quote calculation so preview and PDF endpoints stay deterministic.
+Demo rates and services in DEMO_SERVICES are never activated automatically in
+production; operators may seed them only in development/staging via CLI.
 """
 
 from dataclasses import dataclass
@@ -15,7 +14,11 @@ class RateItem:
     unit_singular: str
     unit_plural: str
     quantity: int
-    unit_inr: int
+    unit_paise: int
+
+    @property
+    def unit_inr(self) -> int:
+        return self.unit_paise // 100
 
 
 @dataclass(frozen=True)
@@ -43,6 +46,7 @@ class ServiceDefinition:
     timeline: tuple[TimelineStep, ...]
     standard_tier_id: str
     tiers: tuple[PackageTier, ...]
+    is_demo: bool = True
 
 
 SAMPLE_CLIENT_NAMES = frozenset({"demo café", "demo cafe"})
@@ -64,7 +68,7 @@ def _make_post_item(quantity: int) -> RateItem:
         unit_singular="post",
         unit_plural="posts",
         quantity=quantity,
-        unit_inr=DEMO_UNIT_RATES_INR["post"],
+        unit_paise=DEMO_UNIT_RATES_INR["post"] * 100,
     )
 
 
@@ -75,7 +79,7 @@ def _make_reel_item(quantity: int) -> RateItem:
         unit_singular="reel",
         unit_plural="reels",
         quantity=quantity,
-        unit_inr=DEMO_UNIT_RATES_INR["reel"],
+        unit_paise=DEMO_UNIT_RATES_INR["reel"] * 100,
     )
 
 
@@ -86,7 +90,7 @@ def _make_section_item(quantity: int) -> RateItem:
         unit_singular="section",
         unit_plural="sections",
         quantity=quantity,
-        unit_inr=DEMO_UNIT_RATES_INR["section"],
+        unit_paise=DEMO_UNIT_RATES_INR["section"] * 100,
     )
 
 
@@ -97,11 +101,11 @@ def _make_revision_item(quantity: int) -> RateItem:
         unit_singular="revision round",
         unit_plural="revision rounds",
         quantity=quantity,
-        unit_inr=DEMO_UNIT_RATES_INR["revision_round"],
+        unit_paise=DEMO_UNIT_RATES_INR["revision_round"] * 100,
     )
 
 
-SERVICES: dict[str, ServiceDefinition] = {
+DEMO_SERVICES: dict[str, ServiceDefinition] = {
     "social-media-management": ServiceDefinition(
         id="social-media-management",
         name="Social Media Management",
@@ -128,6 +132,7 @@ SERVICES: dict[str, ServiceDefinition] = {
             TimelineStep(when="Week 4", what="Final batch and performance summary"),
         ),
         standard_tier_id="standard",
+        is_demo=True,
         tiers=(
             PackageTier(
                 id="starter",
@@ -172,6 +177,7 @@ SERVICES: dict[str, ServiceDefinition] = {
             ),
         ),
         standard_tier_id="standard",
+        is_demo=True,
         tiers=(
             PackageTier(
                 id="starter",
@@ -194,3 +200,6 @@ SERVICES: dict[str, ServiceDefinition] = {
         ),
     ),
 }
+
+# Backwards-compatible alias for pure quote engine unit tests.
+SERVICES = DEMO_SERVICES

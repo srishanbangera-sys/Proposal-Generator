@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "start": "node scripts/run_local.mjs",
+    "dev": "node scripts/run_local.mjs",
+    "frontend": "vite",
     "build": "vite build",
     "preview": "vite preview"
   },
@@ -17,4 +19,3 @@
     "vite": "^6.2.0"
   }
 }
-

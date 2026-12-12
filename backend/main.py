@@ -1,45 +1,80 @@
-"""FastAPI application for the Auraa Proposal Generator."""
+"""FastAPI application for the Auraa Proposal Portal."""
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from .catalogue import SERVICES
-from .pdf import render_proposal_pdf
-from .quotes import (
-    ProposalValidationError,
-    build_pdf_filename,
-    build_proposal_quote,
-    default_valid_until_date,
-    format_paise_inr,
-    format_timeline_text,
-)
+from .auth import create_fastapi_users, build_auth_backend
+from .config import Settings, get_settings
+from .db import dispose_database, get_async_session, get_engine, get_session_maker
+from .dev_seed import ensure_local_dev_bootstrap
+from .quotes import ProposalValidationError
+from .routes_admin import router as admin_router
+from .routes_auth import router as auth_extra_router
+from .routes_proposals import router as proposals_router
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DIST_DIR = PROJECT_ROOT / "dist"
 
 
-class ProposalRequest(BaseModel):
-    clientName: Any = None
-    serviceId: Any = None
-    budgetInr: Any = None
-    pricingMode: Any = None
-    customQuantities: Any = None
-    objective: Any = None
-    timelineText: Any = None
-    validUntil: Any = None
-
-
-def create_app(dist_dir: Path | None = None) -> FastAPI:
-    app = FastAPI(title="Auraa Proposal Generator API", version="0.1.0")
+def create_app(
+    *,
+    settings: Settings | None = None,
+    dist_dir: Path | None = None,
+) -> FastAPI:
+    resolved_settings = settings if settings is not None else get_settings()
     resolved_dist = dist_dir if dist_dir is not None else DIST_DIR
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        # Ensure a fresh engine bound to the active server event loop.
+        await dispose_database()
+        engine = get_engine()
+        if resolved_settings.should_auto_bootstrap_local:
+            await ensure_local_dev_bootstrap(engine, get_session_maker())
+        yield
+        await dispose_database()
+
+    app = FastAPI(
+        title="Auraa Proposal Portal API",
+        version="0.2.0",
+        lifespan=lifespan,
+        docs_url="/api/docs" if not resolved_settings.is_production else None,
+        redoc_url=None,
+        openapi_url="/api/openapi.json" if not resolved_settings.is_production else None,
+    )
+    app.dependency_overrides[get_settings] = lambda: resolved_settings
+
+    if resolved_settings.allowed_hosts:
+        app.add_middleware(
+            TrustedHostMiddleware,
+            allowed_hosts=list(resolved_settings.allowed_hosts),
+        )
+
+    @app.middleware("http")
+    async def add_security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault(
+            "Referrer-Policy", "strict-origin-when-cross-origin"
+        )
+        if resolved_settings.cookie_secure:
+            response.headers.setdefault(
+                "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+            )
+        return response
 
     @app.exception_handler(ProposalValidationError)
     async def handle_proposal_validation_error(
@@ -60,75 +95,68 @@ def create_app(dist_dir: Path | None = None) -> FastAPI:
         return JSONResponse(
             status_code=422,
             content={
-                "detail": "Send a valid JSON object with clientName, serviceId, and budgetInr.",
+                "detail": "Please check your submitted request fields.",
                 "errors": {},
             },
         )
 
-    @app.get("/api/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok"}
-
-    @app.get("/api/services")
-    def list_services() -> list[dict[str, str]]:
-        default_valid = default_valid_until_date().isoformat()
-        return [
-            {
-                "id": service.id,
-                "name": service.name,
-                "durationLabel": service.duration_label,
-                "demoRatesNote": service.demo_rates_note,
-                "defaultObjective": service.objective,
-                "defaultTimelineText": format_timeline_text(service.timeline),
-                "defaultValidUntil": default_valid,
-            }
-            for service in SERVICES.values()
-        ]
-
-    @app.post("/api/proposals/preview")
-    def preview_proposal(payload: ProposalRequest) -> dict[str, Any]:
-        quote = build_proposal_quote(
-            client_name=payload.clientName,
-            service_id=payload.serviceId,
-            budget_inr=payload.budgetInr,
-            pricing_mode=payload.pricingMode,
-            custom_quantities=payload.customQuantities,
-            objective=payload.objective,
-            timeline_text=payload.timelineText,
-            valid_until=payload.validUntil,
-        )
-        return quote.to_preview_dict()
-
-    @app.post("/api/proposals/pdf")
-    def download_proposal_pdf(payload: ProposalRequest) -> Response:
-        quote = build_proposal_quote(
-            client_name=payload.clientName,
-            service_id=payload.serviceId,
-            budget_inr=payload.budgetInr,
-            pricing_mode=payload.pricingMode,
-            custom_quantities=payload.customQuantities,
-            objective=payload.objective,
-            timeline_text=payload.timelineText,
-            valid_until=payload.validUntil,
-        )
-        if not quote.has_eligible_package or quote.selected_tier is None:
-            message = (
-                f"No curated package fits {format_paise_inr(quote.budget_paise)}. "
-                f"Minimum package is {quote.minimum_tier.name} at "
-                f"{format_paise_inr(quote.minimum_package_paise)} "
-                f"({format_paise_inr(quote.shortfall_paise)} short)."
-            )
-            raise ProposalValidationError({"budgetInr": message}, message=message)
-
-        pdf_bytes = render_proposal_pdf(quote)
-        filename = build_pdf_filename(quote.client_name, quote.selected_tier.id)
-        return Response(
-            content=pdf_bytes,
-            media_type="application/pdf",
-            headers={
-                "Content-Disposition": f'attachment; filename="{filename}"',
-                "Cache-Control": "no-store",
+    @app.exception_handler(SQLAlchemyError)
+    async def handle_sqlalchemy_error(
+        _request: Request, _exc: SQLAlchemyError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": "Database is unavailable or migrations have not been applied (run 'alembic upgrade head').",
             },
+        )
+
+    @app.get("/api/health")
+    async def health(
+        session: AsyncSession = Depends(get_async_session),
+    ) -> JSONResponse:
+        try:
+            await session.execute(text("SELECT 1"))
+            return JSONResponse(
+                status_code=200,
+                content={
+                    "status": "ok",
+                    "database": "ok",
+                    "environment": resolved_settings.app_env,
+                },
+            )
+        except SQLAlchemyError:
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "status": "error",
+                    "database": "unavailable",
+                    "environment": resolved_settings.app_env,
+                },
+            )
+
+    # Maintained fastapi-users auth routes (login/logout ONLY; invite-only onboarding, no register router).
+    auth_backend = build_auth_backend(resolved_settings)
+    users_app = create_fastapi_users(resolved_settings)
+    app.include_router(
+        users_app.get_auth_router(auth_backend),
+        prefix="/api/auth",
+        tags=["auth"],
+    )
+    app.include_router(auth_extra_router)
+    app.include_router(proposals_router)
+    app.include_router(admin_router)
+
+    @app.api_route(
+        "/api/{rest:path}",
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
+        include_in_schema=False,
+    )
+    def unknown_api_route(rest: str) -> JSONResponse:
+        _ = rest
+        return JSONResponse(
+            status_code=404,
+            content={"detail": "API endpoint not found."},
         )
 
     # Serve production frontend build (dist/) together with API when present.
@@ -155,4 +183,11 @@ def create_app(dist_dir: Path | None = None) -> FastAPI:
     return app
 
 
-app = create_app()
+def get_app() -> FastAPI:
+    return create_app()
+
+
+def __getattr__(name: str) -> Any:
+    if name == "app":
+        return create_app()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

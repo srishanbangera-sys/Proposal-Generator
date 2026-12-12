@@ -5,4 +5,10 @@ __pycache__
 .pytest_cache
 *.pyc
 .DS_Store
-
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+auraa_local.db*

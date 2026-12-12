@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
@@ -238,17 +240,30 @@ def _draw_page_chrome(canvas, doc) -> None:
     canvas.restoreState()
 
 
-def render_proposal_pdf(quote: ProposalQuote) -> bytes:
-    """Render a client-facing Auraa A4 proposal PDF from a validated ProposalQuote.
+def render_proposal_pdf_from_snapshot(snapshot: dict[str, Any]) -> bytes:
+    """Render a client-facing Auraa A4 PDF strictly from an immutable snapshot dict.
 
-    Note: The client's internal budget, budget comparison, and any internal
-    package-reduction notes are intentionally omitted from this client-facing PDF.
+    Client budget, remaining/over-budget comparisons, and internal admin notes
+    are never present in or rendered by this function.
     """
-    if not quote.has_eligible_package or quote.selected_tier is None:
-        raise ValueError("Cannot render a PDF without an eligible package.")
-
     _ensure_fonts()
     styles = _build_styles()
+
+    client_name = str(snapshot["clientName"])
+    service_name = str(snapshot["serviceName"])
+    duration_label = str(snapshot["durationLabel"])
+    tier_name = str(snapshot["selectedTierName"])
+    is_customized = bool(snapshot.get("isCustomized", False))
+    is_sample = bool(snapshot.get("isSample", False))
+    valid_until_formatted = str(snapshot["validUntilFormatted"])
+    objective = str(snapshot["objective"])
+    deliverables = [str(item) for item in snapshot.get("deliverables", [])]
+    timeline = list(snapshot.get("timeline", []))
+    line_items = list(snapshot.get("lineItems", []))
+    total_paise = int(snapshot["totalPaise"])
+    rates_note = str(snapshot.get("ratesNote") or "").strip()
+    next_steps = [str(step) for step in snapshot.get("nextSteps", [])]
+    approved_by_name = str(snapshot.get("approvedByName") or "").strip()
 
     buffer = BytesIO()
     margin = 18 * mm
@@ -259,20 +274,19 @@ def render_proposal_pdf(quote: ProposalQuote) -> bytes:
         rightMargin=margin,
         topMargin=17 * mm,
         bottomMargin=21 * mm,
-        title=f"Auraa Proposal - {quote.client_name}",
+        title=f"Auraa Proposal - {client_name}",
         author="Auraa",
     )
 
     content_width = A4[0] - (2 * margin)
     story = []
 
-    # Top wordmark + optional Sample proposal label
     brand_cell = [
         Paragraph("AURAA", styles["wordmark"]),
         Paragraph("AGENCY PROPOSAL", styles["wordmark_sub"]),
     ]
 
-    if quote.is_sample:
+    if is_sample:
         badge_table = Table(
             [[Paragraph("SAMPLE PROPOSAL", styles["sample_badge"])]],
             colWidths=[38 * mm],
@@ -325,19 +339,11 @@ def render_proposal_pdf(quote: ProposalQuote) -> bytes:
     story.append(Spacer(1, 7))
     story.append(HRFlowable(width="100%", thickness=1.8, color=_INK, spaceAfter=10))
 
-    # Title and client subtitle (long names wrap cleanly)
     story.append(Paragraph("Service Proposal", styles["doc_title"]))
-    story.append(
-        Paragraph(f"Prepared for {escape(quote.client_name)}", styles["doc_subtitle"])
-    )
+    story.append(Paragraph(f"Prepared for {escape(client_name)}", styles["doc_subtitle"]))
     story.append(Spacer(1, 9))
 
-    # Client metadata block (no budget, remaining/overage, or internal comparison)
-    package_label = (
-        f"{quote.selected_tier.name} (Custom scope)"
-        if quote.is_customized
-        else quote.selected_tier.name
-    )
+    package_label = f"{tier_name} (Custom scope)" if is_customized else tier_name
 
     meta_top = Table(
         [
@@ -345,12 +351,12 @@ def render_proposal_pdf(quote: ProposalQuote) -> bytes:
                 [
                     Paragraph("CLIENT", styles["meta_label"]),
                     Spacer(1, 2),
-                    Paragraph(escape(quote.client_name), styles["meta_value"]),
+                    Paragraph(escape(client_name), styles["meta_value"]),
                 ],
                 [
                     Paragraph("SERVICE", styles["meta_label"]),
                     Spacer(1, 2),
-                    Paragraph(escape(quote.service.name), styles["meta_value"]),
+                    Paragraph(escape(service_name), styles["meta_value"]),
                 ],
             ]
         ],
@@ -382,15 +388,12 @@ def render_proposal_pdf(quote: ProposalQuote) -> bytes:
                 [
                     Paragraph("TIMELINE", styles["meta_label"]),
                     Spacer(1, 2),
-                    Paragraph(
-                        escape(quote.service.duration_label.capitalize()),
-                        styles["meta_value"],
-                    ),
+                    Paragraph(escape(duration_label.capitalize()), styles["meta_value"]),
                 ],
                 [
                     Paragraph("QUOTE VALID UNTIL", styles["meta_label"]),
                     Spacer(1, 2),
-                    Paragraph(escape(quote.valid_until_formatted), styles["meta_value"]),
+                    Paragraph(escape(valid_until_formatted), styles["meta_value"]),
                 ],
             ]
         ],
@@ -415,23 +418,20 @@ def render_proposal_pdf(quote: ProposalQuote) -> bytes:
     story.append(meta_top)
     story.append(meta_bottom)
 
-    # Objective (editable)
     story.append(Paragraph("Objective", styles["section"]))
-    story.append(Paragraph(escape(quote.objective), styles["body"]))
+    story.append(Paragraph(escape(objective), styles["body"]))
 
-    # Scope / deliverables
     story.append(Paragraph("Scope & Deliverables", styles["section"]))
-    for deliverable in quote.service.deliverables:
+    for deliverable in deliverables:
         story.append(Paragraph(f"•&nbsp;&nbsp;{escape(deliverable)}", styles["bullet"]))
 
-    # Delivery timeline (editable)
     story.append(Paragraph("Delivery Timeline", styles["section"]))
     timeline_rows = [
         [
-            Paragraph(escape(step.when), styles["timeline_when"]),
-            Paragraph(escape(step.what), styles["body"]),
+            Paragraph(escape(str(step["when"])), styles["timeline_when"]),
+            Paragraph(escape(str(step["what"])), styles["body"]),
         ]
-        for step in quote.timeline
+        for step in timeline
     ]
     timeline_table = Table(
         timeline_rows,
@@ -452,7 +452,6 @@ def render_proposal_pdf(quote: ProposalQuote) -> bytes:
     )
     story.append(timeline_table)
 
-    # Pricing
     story.append(Paragraph("Pricing", styles["section"]))
     pricing_rows = [
         [
@@ -462,13 +461,15 @@ def render_proposal_pdf(quote: ProposalQuote) -> bytes:
             Paragraph("AMOUNT", styles["table_header_num"]),
         ]
     ]
-    for item in quote.line_items:
+    for item in line_items:
+        unit_paise = int(item["unitPricePaise"])
+        amount_paise = int(item["amountPaise"])
         pricing_rows.append(
             [
-                Paragraph(escape(item.label), styles["table_cell"]),
-                Paragraph(str(item.quantity), styles["table_num"]),
-                Paragraph(escape(format_paise_inr(item.unit_price_paise)), styles["table_num"]),
-                Paragraph(escape(format_paise_inr(item.amount_paise)), styles["table_num"]),
+                Paragraph(escape(str(item["label"])), styles["table_cell"]),
+                Paragraph(str(item["quantity"]), styles["table_num"]),
+                Paragraph(escape(format_paise_inr(unit_paise)), styles["table_num"]),
+                Paragraph(escape(format_paise_inr(amount_paise)), styles["table_num"]),
             ]
         )
     pricing_rows.append(
@@ -476,7 +477,7 @@ def render_proposal_pdf(quote: ProposalQuote) -> bytes:
             Paragraph("Total quote", styles["table_total_label"]),
             "",
             "",
-            Paragraph(escape(format_paise_inr(quote.total_paise)), styles["table_total_val"]),
+            Paragraph(escape(format_paise_inr(total_paise)), styles["table_total_val"]),
         ]
     )
 
@@ -509,17 +510,33 @@ def render_proposal_pdf(quote: ProposalQuote) -> bytes:
     )
     story.append(pricing_table)
     story.append(Spacer(1, 6))
+
+    note_prefix = f"{rates_note} " if rates_note else ""
+    approval_suffix = (
+        f" Approved by {approved_by_name}." if approved_by_name else ""
+    )
     story.append(
         Paragraph(
-            f"{escape(quote.service.demo_rates_note)} Pricing reflects the selected deliverables listed above.",
+            escape(
+                f"{note_prefix}Pricing reflects the selected deliverables listed above.{approval_suffix}"
+            ),
             styles["note"],
         )
     )
 
-    # Next steps
-    story.append(Paragraph("Next Steps", styles["section"]))
-    for idx, step_text in enumerate(quote.next_steps, start=1):
-        story.append(Paragraph(f"{idx}.&nbsp;&nbsp;{escape(step_text)}", styles["bullet"]))
+    if next_steps:
+        story.append(Paragraph("Next Steps", styles["section"]))
+        for idx, step_text in enumerate(next_steps, start=1):
+            story.append(Paragraph(f"{idx}.&nbsp;&nbsp;{escape(step_text)}", styles["bullet"]))
 
     doc.build(story, onFirstPage=_draw_page_chrome, onLaterPages=_draw_page_chrome)
     return buffer.getvalue()
+
+
+def render_proposal_pdf(quote: ProposalQuote) -> bytes:
+    """Convenience helper to render PDF from an in-memory ProposalQuote."""
+    snapshot = quote.to_approved_snapshot(
+        approved_by_name="Auraa",
+        approved_at=datetime.now(timezone.utc),
+    )
+    return render_proposal_pdf_from_snapshot(snapshot)
