@@ -132,6 +132,8 @@ def test_local_sqlite_auto_bootstrap_and_full_portal_flow(tmp_path, reset_scope)
             assert draft.status_code == 201
             prop_id = draft.json()["id"]
             assert draft.json()["quote"]["totalInr"] == 9000
+            pdf_url = f"/api/proposals/{prop_id}/pdf"
+            assert client.get(pdf_url, cookies=client_cookies).status_code == 403
 
             assert (
                 client.post(f"/api/proposals/{prop_id}/submit", cookies=client_cookies).status_code
@@ -211,7 +213,8 @@ def test_local_sqlite_auto_bootstrap_and_full_portal_flow(tmp_path, reset_scope)
             )
             assert approved.status_code == 200
 
-            pdf_resp = client.get(f"/api/proposals/{prop_id}/pdf", cookies=client_cookies)
+            assert client.get(pdf_url, cookies=client_b_cookies).status_code == 404
+            pdf_resp = client.get(pdf_url, cookies=client_cookies)
             assert pdf_resp.status_code == 200
             text = _extract_pdf_text(pdf_resp.content)
             assert "Demo Café" in text

@@ -4,11 +4,11 @@ Client & agency proposal portal built with **React + Vite**, **FastAPI**, **fast
 
 ## Quick Start (Local, Zero Setup)
 
-Works out of the box on a local SQLite database (`auraa_local.db`) with pre-seeded demo services and ready-to-use Client and Admin test logins — no Docker, PostgreSQL setup, or `.env` file required.
+Works out of the box on a local SQLite database (`auraa_local.db`) with pre-seeded sample services and invite-based accounts — no Docker, PostgreSQL setup, or `.env` file required.
 
 ```bash
 # Install dependencies once (if not already installed)
-npm install
+npm ci
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
@@ -41,7 +41,7 @@ npm run build
 
 ## Handover Notes
 
-- **Replace the wordmark:** Update `Wordmark` in [src/source/ProposalWorkspace.jsx](file:///home/srishan-bangera/Desktop/AuraMediaPro1/src/source/ProposalWorkspace.jsx) and `brand_cell` in [backend/pdf.py](file:///home/srishan-bangera/Desktop/AuraMediaPro1/backend/pdf.py).
+- **Replace the wordmark:** Update `Wordmark` in [src/source/ProposalWorkspace.jsx](src/source/ProposalWorkspace.jsx) and `brand_cell` in [backend/pdf.py](backend/pdf.py).
 - **Edit services & rates:** Sign in as Admin and open **Admin dashboard → Service & rate catalogue**.
 
 ## Testing
@@ -54,9 +54,9 @@ npm run build
 
 ## Optional PostgreSQL / Docker Configuration
 
-If you later choose to run against PostgreSQL or containers, copy [.env.example](file:///home/srishan-bangera/Desktop/AuraMediaPro1/.env.example) to `.env`, configure `DATABASE_URL` and `AUTH_SECRET`, and run:
+If you later choose to run against PostgreSQL or containers, copy [.env.example](.env.example) to `.env`, configure `DATABASE_URL` and `AUTH_SECRET`, and run:
 
 ```bash
 docker compose up -d --build
 ```
-An example HTTPS reverse-proxy config is included in [deploy/Caddyfile.example](file:///home/srishan-bangera/Desktop/AuraMediaPro1/deploy/Caddyfile.example).
+An example HTTPS reverse-proxy config is included in [deploy/Caddyfile.example](deploy/Caddyfile.example).
